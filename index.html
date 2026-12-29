@@ -1682,12 +1682,16 @@
       </button>
     </div>
     <div class="modal-body">
-      <div class="hint-line">Codex나 Claude에 바로 붙여 넣을 수 있는 마크다운이에요. 아래 텍스트를 길게 눌러 복사하거나 전체 선택 버튼을 누르세요.</div>
+      <div class="hint-line">전체 기획서(노드·체크리스트·포스트잇·레퍼런스 갤러리)를 <b>.md 파일</b>로 저장해 ChatGPT·Claude·Codex에 그대로 첨부하세요. <b>JSON 저장</b>은 나중에 앱에 다시 불러올 백업용이에요.</div>
       <textarea class="export-pre" id="exportText" readonly></textarea>
-      <div class="action-row">
+      <div class="action-row" style="flex-wrap:wrap;">
         <button class="btn-pill" id="btnDownloadJson" type="button">
           <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-download"></use></svg>
           JSON 저장
+        </button>
+        <button class="btn-pill" id="btnDownloadMd" type="button">
+          <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-download"></use></svg>
+          .md 파일 저장
         </button>
         <button class="btn-pill primary" id="btnCopyMd" type="button">
           <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-check"></use></svg>
@@ -4053,6 +4057,18 @@
         lines.push(`- [${s.done ? 'x' : ' '}] ${(s.text || '').trim().replace(/\n+/g, ' / ')}`);
       }
     }
+    const gallery = proj.gallery || [];
+    if (gallery.length) {
+      lines.push(`\n## 레퍼런스 갤러리`);
+      for (const g of gallery) {
+        const label = g.title || (g.kind === 'video' ? '영상 레퍼런스' : '이미지 레퍼런스');
+        if (g.kind === 'video' && g.url) {
+          lines.push(`- 영상: [${label}](${g.url})${g.note ? ' — ' + g.note : ''}`);
+        } else {
+          lines.push(`- 이미지: ${label}${g.note ? ' — ' + g.note : ''}`);
+        }
+      }
+    }
     return lines.join('\n').trim();
   }
 
@@ -4698,6 +4714,18 @@
     let ok = false;
     try { ok = document.execCommand('copy'); } catch (_) {}
     showToast(ok ? '마크다운을 복사했어요' : '전체 선택했어요. 길게 눌러 복사하세요');
+  });
+
+  document.getElementById('btnDownloadMd').addEventListener('click', () => {
+    const proj = currentProj();
+    const mdText = document.getElementById('exportText').value || buildMarkdown(proj);
+    const blob = new Blob([mdText], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(proj.name || 'first-blueprint').replace(/[^\w가-힣-]+/g, '_')}.md`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    showToast('.md 파일로 저장했어요');
   });
 
   document.getElementById('btnDownloadJson').addEventListener('click', () => {
