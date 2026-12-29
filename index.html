@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>First Blueprint</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="shortcut icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
   :root {
     --ground: #F6F7F9;
@@ -1608,6 +1611,14 @@
           <button type="button" class="cat-chip" data-genre="factory">공장·경영</button>
           <button type="button" class="cat-chip" data-genre="mystery">추리·스토리</button>
           <button type="button" class="cat-chip" data-genre="puzzle">퍼즐</button>
+          <button type="button" class="cat-chip" data-genre="idle">방치형·클리커</button>
+          <button type="button" class="cat-chip" data-genre="rpg">RPG·성장</button>
+          <button type="button" class="cat-chip" data-genre="survival">생존·크래프팅</button>
+          <button type="button" class="cat-chip" data-genre="platformer">플랫포머</button>
+          <button type="button" class="cat-chip" data-genre="shooter">슈팅·탄막</button>
+          <button type="button" class="cat-chip" data-genre="simulation">시뮬·타이쿤</button>
+          <button type="button" class="cat-chip" data-genre="horror">공포·서스펜스</button>
+          <button type="button" class="cat-chip" data-genre="rhythm">리듬·음악</button>
         </div>
       </div>
       <div class="add-row" style="margin-top:4px;">
@@ -2019,6 +2030,86 @@
         '언제든 부담 없이 누를 수 있는 되돌리기(Undo)·즉시 초기화',
         '억지 트릭 없이 한 가지 핵심 규칙을 변주하는 단계 설계',
         '막혔을 때 정답 스포 없이 방향만 알려 주는 단계별 힌트',
+      ],
+    },
+    idle: {
+      label: '방치형·클리커',
+      trap: '함정: 숫자만 커지고 10분 뒤엔 손이 갈 이유가 없음',
+      checks: [
+        '수동 채집/클릭 → 자동화 → 환생(프레스티지) 단계 전환 설계',
+        '꺼 뒀다 켰을 때 반가운 오프라인 보상과 다음 목표 제시',
+        '지출/업그레이드 체감이 확실한 변곡점(해금·스피드업) 배치',
+        '긴 숫자 표기(K/M/B) 가독성과 인플레이션 속도·밸런스 점검',
+      ],
+    },
+    rpg: {
+      label: 'RPG·성장',
+      trap: '함정: 스탯·아이템은 많은데 빌드 차이가 체감되지 않음',
+      checks: [
+        '초반 10분 안에 성장 쾌감(레벨업·새 스킬·장비 교체) 경험',
+        '단순 수치 상승보다 플레이 방식이 갈리는 빌드/직업 설계',
+        '퀘스트 동선·목표 표시로 어디로 갈지 헤매지 않게 정리',
+        '재화 수급과 소모처(강화·상점·제작)의 경제 순환 점검',
+      ],
+    },
+    survival: {
+      label: '생존·크래프팅',
+      trap: '함정: 허기·갈증 관리가 재미가 아니라 귀찮은 숙제가 됨',
+      checks: [
+        '채집 → 제작 → 거점 확장 → 위협 방어의 핵심 루프 연결',
+        '가방·자원 UI를 단순하게 묶어 반복 조작 피로도 낮추기',
+        '위험 구역 탐사(하이 리스크·하이 리턴)로 긴장감과 동기 부여',
+        '초반 죽음의 이유를 명확히 알려 주고 재도전 진입장벽 완화',
+      ],
+    },
+    platformer: {
+      label: '플랫포머·메트로이드바니아',
+      trap: '함정: 점프 판정이 빡빡해서 억울하게 떨어짐',
+      checks: [
+        '코요테 타임·점프 선입력·가변 점프 높이로 조작감 다듬기',
+        '가시·낙사·체크포인트 배치를 스트레스 없이 빠르게 재시도하게',
+        '지형·배경 명도 대비로 발판과 함정 실루엣을 한눈에 구분',
+        '새 이동 능력 획득 후 이전 구역을 다시 여는 동선(백트래킹) 점검',
+      ],
+    },
+    shooter: {
+      label: '슈팅·탄막',
+      trap: '함정: 이펙트가 화려해서 적 탄환이 배경에 묻힘',
+      checks: [
+        '적 탄환·위험 영역을 배경보다 선명한 색/테두리로 분리(시인성)',
+        '조준 보정·반동·재장전 리듬과 명중 피드백(히트마커·사운드)',
+        '거리·무기별 역할 구분(근거리 폭딜·원거리 견제·범위 제어)',
+        '엄폐·회피 동선과 리스폰 간격으로 일방적 피격 방지',
+      ],
+    },
+    simulation: {
+      label: '시뮬·타이쿤',
+      trap: '함정: 메뉴가 복잡해져서 일하는 느낌만 남고 지루함',
+      checks: [
+        '손님/주민·수익·만족도 흐름이 화면 안에서 바로 보이게 연출',
+        '단조로운 반복 업무를 단계적으로 직원/자동화로 위임하는 재미',
+        '계절·시간·이벤트 변화로 플레이 리듬에 작은 목표 추가',
+        '망해도 복구할 수 있는 안전장치와 확장 단계별 새 시스템 해금',
+      ],
+    },
+    horror: {
+      label: '공포·서스펜스',
+      trap: '함정: 갑툭튀만 반복해서 금방 무뎌지고 피로해짐',
+      checks: [
+        '긴장 → 회피/해소 → 잠시 안도하는 공포 리듬(페이싱) 설계',
+        '어둠·시야 제한이 길 찾기를 방해해 짜증으로 바뀌지 않게 조정',
+        '발소리·환경음·정적 등 사운드 단서로 위협을 미리 암시',
+        '도망·숨기 규칙과 세이브 지점을 공정하게 알려 줘 몰입 유지',
+      ],
+    },
+    rhythm: {
+      label: '리듬·음악',
+      trap: '함정: 박자와 판정 싱크가 어긋나면 즉시 재미가 무너짐',
+      checks: [
+        '오디오 지연(레이턴시) 보정과 판정 타이밍 윈도우(Perfect/Good) 점검',
+        '채보(노트) 시인성: 배경 연출보다 노트 대비·낙하 속도가 우선',
+        '박자감·멜로디와 실제 입력 동작이 어긋나지 않는 손맛 검증',
+        '난이도별 계단 설계와 실수 시 회복/연습 모드 지원',
       ],
     },
   };
