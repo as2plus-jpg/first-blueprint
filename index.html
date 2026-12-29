@@ -2311,7 +2311,10 @@
       if (!dragState || dragState.type !== 'resize' || dragState.pointerId !== e.pointerId) return;
       e.stopPropagation();
       dragState = null;
-      saveProject(currentProj());
+      const proj = currentProj();
+      resolveOverlaps(proj, 24);
+      saveProject(proj);
+      renderMap();
       if (selectedId === node.id) renderInspector();
     };
     handle.addEventListener('pointerup', endResize);
@@ -2496,11 +2499,50 @@
     applyTransform();
   }
 
+  function nodeSize(id) {
+    const el = world.querySelector(`.node[data-id="${id}"]`);
+    if (el) return { w: el.offsetWidth || 240, h: el.offsetHeight || 96 };
+    return { w: 240, h: 110 };
+  }
+
+  function resolveOverlaps(proj, pad = 28) {
+    if (!proj || !proj.nodes) return;
+    // Column-aware vertical separation using real rendered bounding boxes
+    for (let pass = 0; pass < 6; pass++) {
+      let moved = false;
+      const sorted = [...proj.nodes].sort((a, b) => a.y - b.y || a.x - b.x);
+      for (let i = 0; i < sorted.length; i++) {
+        const a = sorted[i];
+        const sa = nodeSize(a.id);
+        for (let j = i + 1; j < sorted.length; j++) {
+          const b = sorted[j];
+          const sb = nodeSize(b.id);
+          const overlapX = Math.min(a.x + sa.w + pad, b.x + sb.w + pad) - Math.max(a.x, b.x);
+          const overlapY = Math.min(a.y + sa.h + pad, b.y + sb.h + pad) - Math.max(a.y, b.y);
+          if (overlapX > 0 && overlapY > 0) {
+            b.y = Math.round(a.y + sa.h + pad);
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
+    }
+  }
+
   function autoLayout() {
     const proj = currentProj();
     if (!proj) return;
     const root = proj.nodes.find(n => !n.parentId) || proj.nodes[0];
     if (!root) return;
+
+    // Render first so DOM widths/heights are real
+    renderMap();
+
+    const gapY = 28;
+    const stageGapY = 56;
+    const colGapX = 96;
+
+    const rootSize = nodeSize(root.id);
     root.x = 960;
     root.y = 120;
 
@@ -2516,36 +2558,59 @@
       if (typeof n.step !== 'number') n.step = idx + 1;
     });
 
-    let curY = 340;
+    const stageX = root.x;
+    const maxStageW = Math.max(rootSize.w, ...level1.map(n => nodeSize(n.id).w), 240);
+    const subX = stageX + maxStageW + colGapX;
+
+    let curY = root.y + rootSize.h + stageGapY;
+
     for (const stageNode of level1) {
-      stageNode.x = 960;
+      const stSize = nodeSize(stageNode.id);
+      stageNode.x = stageX;
       stageNode.y = curY;
 
       const subs = children(stageNode.id);
+      let blockBottom = stageNode.y + stSize.h;
+
       if (subs.length > 0) {
-        const avgH = subs.some(s => s.mediaPreview) ? 235 : 140;
-        const totalSubH = (subs.length - 1) * avgH;
-        const startSubY = Math.max(120, curY + 20 - totalSubH / 2);
-        subs.forEach((s, si) => {
-          s.x = 1320;
-          s.y = Math.round(startSubY + si * avgH);
-          // Any deeper level goes further right
+        let subY = curY;
+        const maxSubW = Math.max(...subs.map(s => nodeSize(s.id).w), 220);
+        const deepX = subX + maxSubW + colGapX;
+
+        for (const s of subs) {
+          const sSize = nodeSize(s.id);
+          s.x = subX;
+          s.y = Math.round(subY);
+          let sBottom = s.y + sSize.h;
+
           const deep = children(s.id);
-          deep.forEach((d, di) => {
-            d.x = 1640;
-            d.y = Math.round(s.y + di * (d.mediaPreview ? 235 : 120));
-          });
-        });
-        curY += Math.max(240, totalSubH + 170);
-      } else {
-        curY += 240;
+          if (deep.length > 0) {
+            let deepY = s.y;
+            for (const d of deep) {
+              const dSize = nodeSize(d.id);
+              d.x = deepX;
+              d.y = Math.round(deepY);
+              deepY = d.y + dSize.h + gapY;
+            }
+            sBottom = Math.max(sBottom, deepY - gapY);
+          }
+
+          subY = sBottom + gapY;
+          blockBottom = Math.max(blockBottom, sBottom);
+        }
       }
+
+      curY = blockBottom + stageGapY;
     }
+
+    // Final safety pass
+    renderMap();
+    resolveOverlaps(proj, gapY);
 
     saveProject(proj);
     renderMap();
     fitToScreen();
-    showToast('수직 순서대로 정렬했어요');
+    showToast('겹침 없이 깔끔하게 정렬했어요');
   }
 
   // Render Outline View
@@ -2745,15 +2810,15 @@
       .filter(g => (g.scope === 'both' || g.scope === projTpl) && g.cat === (isRoot ? 'gdd' : node.cat))
       .slice(0, 3);
     const tipHtml = tipItems.length ? `
-      <div>
-        <div class="field-label">
-          <span>관련 용어</span>
+      <details class="tip-details" style="margin-top:4px;">
+        <summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:var(--muted);padding:6px 0;">
+          <span>▸ 관련 용어 (${tipItems.length})</span>
           <button type="button" id="btnOpenGlossaryInline" style="font-size:12px;font-weight:600;color:var(--cat-gdd);padding:0;">전체 사전</button>
-        </div>
-        <div class="tip-box">
+        </summary>
+        <div class="tip-box" style="margin-top:4px;">
           ${tipItems.map(g => `<div class="tip-row"><b>${escHtml(g.term)}</b> — ${escHtml(g.desc)}</div>`).join('')}
         </div>
-      </div>
+      </details>
     ` : '';
 
     inspectorBody.innerHTML = `
@@ -2781,8 +2846,6 @@
       ${catChipsHtml}
 
       ${genreQuickHtml}
-
-      ${tipHtml}
 
       <div>
         <div class="field-label">
@@ -2835,6 +2898,8 @@
           </button>
         `}
       </div>
+
+      ${tipHtml}
     `;
 
     // Bind events
@@ -3953,6 +4018,8 @@
     };
     proj.nodes.push(pinNode);
     item.pinnedNodeId = pinNode.id;
+    renderMap();
+    resolveOverlaps(proj, 28);
     saveProject(proj);
     renderMap();
     if (viewMode === 'list') renderOutline();
@@ -3976,11 +4043,12 @@
       const card = document.createElement('div');
       card.className = 'gallery-card';
       const isPinned = !!(item.pinnedNodeId && proj.nodes.some(n => n.id === item.pinnedNodeId));
+      const safeVidUrl = (item.url && /^https?:\/\//i.test(item.url)) ? item.url : '';
       const thumbHtml = item.kind === 'image'
         ? `<img src="${item.dataUrl}" alt="${escHtml(item.title || '')}" draggable="false">`
-        : (item.thumbUrl
+        : `<a href="${escHtml(safeVidUrl)}" target="_blank" rel="noopener" style="display:block;width:100%;height:100%;text-decoration:none;color:inherit;">${item.thumbUrl
           ? `<img src="${escHtml(item.thumbUrl)}" alt="${escHtml(item.title || '')}" draggable="false" onerror="this.style.display='none'">`
-          : `<div class="gallery-video-ph"><span class="play-dot">▶</span><span>YouTube 영상</span></div>`);
+          : `<div class="gallery-video-ph"><span class="play-dot">▶</span><span>YouTube 영상</span></div>`}</a>`;
 
       card.innerHTML = `
         <div class="gallery-thumb-wrap">${thumbHtml}</div>
@@ -4000,8 +4068,6 @@
           document.getElementById('lightboxImg').src = item.dataUrl;
           document.getElementById('lightboxCaption').textContent = item.note || '';
           document.getElementById('modalLightbox').classList.add('open');
-        } else if (item.url) {
-          window.open(item.url, '_blank', 'noopener');
         }
       });
 
