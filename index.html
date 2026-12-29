@@ -1421,9 +1421,6 @@
     .inspector-arrow { display: none !important; }
   }
 </style>
-<link rel="icon" type="image/png" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
@@ -1704,7 +1701,7 @@
       </button>
     </div>
     <div class="modal-body">
-      <div class="hint-line">전체 기획서(노드·체크리스트·포스트잇·레퍼런스 갤러리)를 <b>.md 파일</b>로 저장해 ChatGPT·Claude·Codex에 그대로 첨부하세요. <b>JSON 저장</b>은 나중에 앱에 다시 불러올 백업용이에요.</div>
+      <div class="hint-line">AI에 사진까지 함께 넘기려면 <b>ZIP 패키지</b>(<code>기획서.md</code> + <code>images/</code> 폴더)를 쓰세요. 텍스트만 필요하면 <b>.md 파일</b>, 앱 백업·복원용은 <b>JSON 저장</b>이에요.</div>
       <textarea class="export-pre" id="exportText" readonly></textarea>
       <div class="action-row" style="flex-wrap:wrap;">
         <button class="btn-pill" id="btnDownloadJson" type="button">
@@ -1714,6 +1711,10 @@
         <button class="btn-pill" id="btnDownloadMd" type="button">
           <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-download"></use></svg>
           .md 파일 저장
+        </button>
+        <button class="btn-pill" id="btnDownloadZip" type="button">
+          <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-image"></use></svg>
+          ZIP (사진 포함)
         </button>
         <button class="btn-pill primary" id="btnCopyMd" type="button">
           <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-check"></use></svg>
@@ -4024,8 +4025,44 @@
     else { renderMap(); }
   }
 
-  // Export Markdown
-  function buildMarkdown(proj) {
+  // Export Markdown (and optional image extraction for ZIP packaging)
+  function dataUrlToBytes(dataUrl) {
+    const m = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/.exec(dataUrl || '');
+    if (!m) return null;
+    const mime = (m[1] || 'application/octet-stream').toLowerCase();
+    const isBase64 = !!m[2];
+    const body = m[3] || '';
+    if (isBase64) {
+      const bin = atob(body);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return { mime, bytes };
+    }
+    return { mime, bytes: new TextEncoder().encode(decodeURIComponent(body)) };
+  }
+
+  function extFromMime(mime) {
+    if (!mime) return 'bin';
+    if (mime.includes('png')) return 'png';
+    if (mime.includes('webp')) return 'webp';
+    if (mime.includes('gif')) return 'gif';
+    if (mime.includes('svg')) return 'svg';
+    if (mime.includes('jpeg') || mime.includes('jpg')) return 'jpg';
+    return 'png';
+  }
+
+  function sanitizeFilePart(s, fallback) {
+    const cleaned = String(s || '')
+      .trim()
+      .replace(/[\\/:*?"<>|\r\n]+/g, '_')
+      .replace(/\s+/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 40);
+    return cleaned || fallback;
+  }
+
+  function buildMarkdown(proj, imageCollector) {
     const root = proj.nodes.find(n => !n.parentId) || proj.nodes[0];
     if (!root) return '';
     const childrenOf = (pid) => proj.nodes
@@ -4035,6 +4072,20 @@
     lines.push(`# ${root.title}`);
     if (root.note) lines.push(`\n> ${root.note}`);
     lines.push('');
+
+    const registerImage = (dataUrl, label) => {
+      if (!imageCollector || !dataUrl) return null;
+      if (imageCollector.byUrl.has(dataUrl)) return imageCollector.byUrl.get(dataUrl);
+      const parsed = dataUrlToBytes(dataUrl);
+      if (!parsed) return null;
+      const idx = String(imageCollector.files.length + 1).padStart(2, '0');
+      const ext = extFromMime(parsed.mime);
+      const safe = sanitizeFilePart(label, `image_${idx}`);
+      const path = `images/${idx}_${safe}.${ext}`;
+      imageCollector.byUrl.set(dataUrl, path);
+      imageCollector.files.push({ name: path, bytes: parsed.bytes });
+      return path;
+    };
 
     const dumpChecks = (n, indent = '') => {
       for (const c of (n.checks || [])) {
@@ -4052,7 +4103,13 @@
             lines.push(`\n${snippet}\n`);
           }
         } else {
-          lines.push(`${indent}- 참고 이미지: ${m.title || '이미지'}${m.note ? ' (' + m.note + ')' : ''}`);
+          const title = m.title || '이미지';
+          const imgPath = registerImage(m.dataUrl, title);
+          if (imgPath) {
+            lines.push(`${indent}- 참고 이미지: ${title}${m.note ? ' (' + m.note + ')' : ''}\n${indent}  ![${title}](${imgPath})`);
+          } else {
+            lines.push(`${indent}- 참고 이미지: ${title}${m.note ? ' (' + m.note + ')' : ''}`);
+          }
         }
       }
     };
@@ -4087,11 +4144,105 @@
         if (g.kind === 'video' && g.url) {
           lines.push(`- 영상: [${label}](${g.url})${g.note ? ' — ' + g.note : ''}`);
         } else {
-          lines.push(`- 이미지: ${label}${g.note ? ' — ' + g.note : ''}`);
+          const imgPath = registerImage(g.dataUrl, label);
+          if (imgPath) {
+            lines.push(`- 이미지: ${label}${g.note ? ' — ' + g.note : ''}\n  ![${label}](${imgPath})`);
+          } else {
+            lines.push(`- 이미지: ${label}${g.note ? ' — ' + g.note : ''}`);
+          }
         }
       }
     }
     return lines.join('\n').trim();
+  }
+
+  // Minimal pure-JS ZIP (STORE + UTF-8 filenames) — zero external dependencies
+  const CRC32_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    }
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function createZipBlob(files) {
+    const enc = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+    const now = new Date();
+    const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+    const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+    for (const f of files) {
+      const nameBytes = enc.encode(f.name);
+      const dataBytes = f.bytes instanceof Uint8Array ? f.bytes : enc.encode(String(f.bytes || ''));
+      const crc = crc32(dataBytes);
+
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034B50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true); // UTF-8 filename flag
+      lv.setUint16(8, 0, true);      // STORE
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, dataBytes.length, true);
+      lv.setUint32(22, dataBytes.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+
+      const ch = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014B50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, dataBytes.length, true);
+      cv.setUint32(24, dataBytes.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+
+      localParts.push(lh, dataBytes);
+      centralParts.push(ch);
+      offset += lh.length + dataBytes.length;
+    }
+
+    const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054B50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
   }
 
   // Projects Modal
@@ -4736,6 +4887,26 @@
     let ok = false;
     try { ok = document.execCommand('copy'); } catch (_) {}
     showToast(ok ? '마크다운을 복사했어요' : '전체 선택했어요. 길게 눌러 복사하세요');
+  });
+
+  document.getElementById('btnDownloadZip').addEventListener('click', () => {
+    const proj = currentProj();
+    const collector = { byUrl: new Map(), files: [] };
+    const mdText = buildMarkdown(proj, collector);
+    const baseName = sanitizeFilePart(proj.name || 'first-blueprint', 'first-blueprint');
+    const mdFileName = `${baseName}.md`;
+    const enc = new TextEncoder();
+    const entries = [
+      { name: mdFileName, bytes: enc.encode(mdText) },
+      ...collector.files
+    ];
+    const zipBlob = createZipBlob(entries);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zipBlob);
+    a.download = `${baseName}_package.zip`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    showToast(`ZIP 저장 완료 (${mdFileName} + 사진 ${collector.files.length}장)`);
   });
 
   document.getElementById('btnDownloadMd').addEventListener('click', () => {
