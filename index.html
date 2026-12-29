@@ -2643,7 +2643,10 @@
       const wasMoved = dragState.moved;
       dragState = null;
       if (wasMoved) {
-        saveProject(currentProj());
+        const proj = currentProj();
+        resolveOverlaps(proj, 28);
+        saveProject(proj);
+        renderMap();
       } else {
         selectNode(node.id, true);
       }
@@ -2780,7 +2783,7 @@
     }
   }
 
-  function autoLayout() {
+  function autoLayout(silent = false) {
     const proj = currentProj();
     if (!proj) return;
     const root = proj.nodes.find(n => !n.parentId) || proj.nodes[0];
@@ -2861,7 +2864,7 @@
     saveProject(proj);
     renderMap();
     fitToScreen();
-    showToast('겹침 없이 깔끔하게 정렬했어요');
+    if (silent !== true) showToast('겹침 없이 깔끔하게 정렬했어요');
   }
 
   // Render Outline View
@@ -4069,9 +4072,9 @@
     document.getElementById('modalProjects').classList.remove('open');
     updateProgress();
     renderMap();
+    autoLayout(true);
     if (viewMode === 'list') renderOutline();
     renderInspector();
-    fitToScreen();
     showToast(`"${name}"을 만들었어요`);
   });
 
@@ -4084,9 +4087,9 @@
     renderProjectList();
     updateProgress();
     renderMap();
+    autoLayout(true);
     if (viewMode === 'list') renderOutline();
     renderInspector();
-    fitToScreen();
     document.getElementById('modalProjects').classList.remove('open');
     showToast('알파빌드 5단계 템플릿으로 열었어요');
   });
@@ -4100,9 +4103,9 @@
     renderProjectList();
     updateProgress();
     renderMap();
+    autoLayout(true);
     if (viewMode === 'list') renderOutline();
     renderInspector();
-    fitToScreen();
     document.getElementById('modalProjects').classList.remove('open');
     showToast('게임 10단계 풀 파이프라인을 열었어요');
   });
@@ -4116,15 +4119,15 @@
     renderProjectList();
     updateProgress();
     renderMap();
+    autoLayout(true);
     if (viewMode === 'list') renderOutline();
     renderInspector();
-    fitToScreen();
     document.getElementById('modalProjects').classList.remove('open');
     showToast('앱 10단계 풀 파이프라인을 열었어요');
   });
 
   document.getElementById('btnResetAppTemplate').addEventListener('click', () => {
-    const np = makeTemplateProject('앱 기획 템플릿', 'app');
+    const np = makeTemplateProject('앱 MVP (5단계)', 'app');
     projects[np.id] = np;
     activeId = np.id;
     saveProject(np);
@@ -4132,11 +4135,11 @@
     renderProjectList();
     updateProgress();
     renderMap();
+    autoLayout(true);
     if (viewMode === 'list') renderOutline();
     renderInspector();
-    fitToScreen();
     document.getElementById('modalProjects').classList.remove('open');
-    showToast('앱 기획 템플릿으로 열었어요');
+    showToast('앱 5단계 템플릿으로 열었어요');
   });
 
   document.getElementById('btnImportJson').addEventListener('click', () => {
