@@ -1187,7 +1187,8 @@
     .progress-bar-mini { display: inline-block; }
     .inspector-backdrop { display: none !important; }
     .sheet-grab { display: none; }
-    .inspector {
+    /* Keep Reference Gallery docked on the right side */
+    #galleryPanel {
       position: static;
       width: 370px;
       max-height: none;
@@ -1198,9 +1199,84 @@
       flex-shrink: 0;
       z-index: 10;
     }
+    /* Node editor floats & expands right next to the clicked node */
+    #inspector {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      right: auto;
+      bottom: auto;
+      width: 480px;
+      max-width: min(520px, calc(100vw - 32px));
+      max-height: min(78vh, 680px);
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.20), 0 4px 16px rgba(0, 0, 0, 0.08);
+      z-index: 45;
+      display: none;
+      flex-direction: column;
+      padding-bottom: 0;
+      transform: scale(0.96);
+      opacity: 0;
+      transform-origin: left top;
+      transition: opacity 150ms ease-out, transform 150ms ease-out;
+    }
+    #inspector.open {
+      display: flex;
+      transform: scale(1);
+      opacity: 1;
+    }
+    #inspector.is-dragging {
+      transition: none;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.26), 0 6px 20px rgba(0, 0, 0, 0.12);
+    }
+    #inspector .inspector-head {
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--line);
+      cursor: grab;
+      user-select: none;
+    }
+    #inspector .inspector-head:active { cursor: grabbing; }
+    #inspector .inspector-body {
+      padding: 14px 20px 22px;
+      gap: 16px;
+    }
+    #inspector textarea.textarea {
+      min-height: 112px;
+      line-height: 1.6;
+    }
+    .inspector-arrow {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: var(--card);
+      border-left: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      pointer-events: none;
+      display: none;
+    }
+    .inspector-arrow.side-left {
+      display: block;
+      left: -7px;
+      transform: rotate(45deg);
+    }
+    .inspector-arrow.side-right {
+      display: block;
+      right: -7px;
+      transform: rotate(-135deg);
+    }
     .inspector-head { padding-top: 14px; }
     .fab-add { right: 18px; }
     .toast { bottom: 28px; }
+  }
+  @media (prefers-color-scheme: dark) and (min-width: 860px) {
+    #inspector {
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+  }
+  @media (max-width: 859px) {
+    .inspector-arrow { display: none !important; }
   }
 </style>
 <link rel="icon" type="image/png" href="icon.png">
@@ -1208,28 +1284,6 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
 </head>
 <body>
-<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
-  <defs>
-    <symbol id="glyph-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
-    <symbol id="glyph-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
-    <symbol id="glyph-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
-    <symbol id="glyph-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
-    <symbol id="glyph-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
-    <symbol id="glyph-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></symbol>
-    <symbol id="glyph-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
-    <symbol id="glyph-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></symbol>
-    <symbol id="glyph-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></symbol>
-    <symbol id="glyph-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
-    <symbol id="glyph-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
-    <symbol id="glyph-rotate-ccw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
-    <symbol id="glyph-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
-    <symbol id="glyph-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
-    <symbol id="glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
-    <symbol id="glyph-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
-    <symbol id="glyph-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
-    <symbol id="glyph-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
-  </defs>
-</svg>
 <div class="app">
   <header class="topbar">
     <button class="project-btn" id="btnProjects" type="button" aria-label="프로젝트 선택">
@@ -1307,6 +1361,7 @@
 
     <div class="inspector-backdrop" id="inspectorBackdrop"></div>
     <aside class="inspector" id="inspector" aria-label="노드 상세 편집">
+      <div class="inspector-arrow" id="inspectorArrow" aria-hidden="true"></div>
       <div class="sheet-grab"></div>
       <div class="inspector-head">
         <div class="inspector-head-title" id="inspectorBreadcrumb">항목 편집</div>
@@ -2305,6 +2360,9 @@
 
   function applyTransform() {
     world.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    if (typeof positionFloatingInspector === 'function' && inspector.classList.contains('open') && !inspectorManualPos) {
+      positionFloatingInspector(selectedId);
+    }
   }
 
   function updateProgress() {
@@ -2671,6 +2729,7 @@
       startY: e.clientY,
       origPanX: panX,
       origPanY: panY,
+      moved: false,
     };
   });
   stage.addEventListener('pointermove', (e) => {
@@ -2689,8 +2748,11 @@
       return;
     }
     if (!dragState || dragState.type !== 'pan' || dragState.pointerId !== e.pointerId) return;
-    panX = dragState.origPanX + (e.clientX - dragState.startX);
-    panY = dragState.origPanY + (e.clientY - dragState.startY);
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragState.moved = true;
+    panX = dragState.origPanX + dx;
+    panY = dragState.origPanY + dy;
     applyTransform();
   });
   const endPan = (e) => {
@@ -2699,7 +2761,11 @@
       pinchState = null;
     }
     if (dragState && dragState.type === 'pan' && dragState.pointerId === e.pointerId) {
+      const wasClick = !dragState.moved;
       dragState = null;
+      if (wasClick && window.innerWidth >= 860 && inspector.classList.contains('open')) {
+        closeInspector();
+      }
     }
   };
   stage.addEventListener('pointerup', endPan);
@@ -2935,24 +3001,156 @@
     if (addBtn) addBtn.addEventListener('click', () => addChildNode(root.id));
   }
 
-  // Inspector
+  // Inspector (Floating near node on PC, bottom sheet on mobile)
+  const inspectorArrow = document.getElementById('inspectorArrow');
+  let inspectorManualPos = false;
+  let lastInspectorNodeId = null;
+
+  function isDesktopFloating() {
+    return window.innerWidth >= 860;
+  }
+
+  function positionFloatingInspector(nodeId) {
+    if (!isDesktopFloating()) {
+      inspector.style.left = '';
+      inspector.style.top = '';
+      inspector.style.transformOrigin = '';
+      if (inspectorArrow) {
+        inspectorArrow.className = 'inspector-arrow';
+        inspectorArrow.style.top = '';
+      }
+      return;
+    }
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const rect = inspector.getBoundingClientRect();
+    const cardW = rect.width || Math.min(480, vw - 32);
+    const cardH = Math.min(rect.height || 520, vh * 0.78, 680);
+
+    const nodeEl = (viewMode === 'map' && nodeId)
+      ? Array.from(world.querySelectorAll('.node')).find(el => el.dataset.id === nodeId)
+      : null;
+
+    if (!nodeEl) {
+      const left = Math.max(16, Math.round((vw - cardW) / 2));
+      const top = Math.max(72, Math.min(Math.round((vh - cardH) / 2), vh - cardH - 16));
+      inspector.style.left = `${left}px`;
+      inspector.style.top = `${top}px`;
+      inspector.style.transformOrigin = 'center top';
+      if (inspectorArrow) inspectorArrow.className = 'inspector-arrow';
+      return;
+    }
+
+    const nr = nodeEl.getBoundingClientRect();
+    const gap = 18;
+    let side = 'left';
+    let left = nr.right + gap;
+    if (left + cardW > vw - 16) {
+      const tryLeft = nr.left - cardW - gap;
+      if (tryLeft >= 16) {
+        left = tryLeft;
+        side = 'right';
+      } else {
+        left = Math.max(16, vw - cardW - 16);
+        side = 'none';
+      }
+    }
+    let top = nr.top - 10;
+    if (top + cardH > vh - 16) top = vh - cardH - 16;
+    if (top < 72) top = 72;
+
+    inspector.style.left = `${Math.round(left)}px`;
+    inspector.style.top = `${Math.round(top)}px`;
+    inspector.style.transformOrigin = side === 'right' ? 'right top' : 'left top';
+
+    if (inspectorArrow) {
+      if (side === 'left' || side === 'right') {
+        const nodeCenterY = nr.top + Math.min(nr.height, 80) / 2;
+        const arrowTop = Math.max(24, Math.min(cardH - 28, nodeCenterY - top - 6));
+        inspectorArrow.className = `inspector-arrow side-${side}`;
+        inspectorArrow.style.top = `${Math.round(arrowTop)}px`;
+      } else {
+        inspectorArrow.className = 'inspector-arrow';
+      }
+    }
+  }
+
+  // Allow dragging the floating inspector card by its header on PC
+  (function bindInspectorDrag() {
+    const head = inspector.querySelector('.inspector-head');
+    if (!head) return;
+    let fdrag = null;
+    head.addEventListener('pointerdown', (e) => {
+      if (!isDesktopFloating()) return;
+      if (e.target.closest('button')) return;
+      const r = inspector.getBoundingClientRect();
+      fdrag = {
+        id: e.pointerId,
+        dx: e.clientX - r.left,
+        dy: e.clientY - r.top,
+        w: r.width,
+        h: r.height,
+      };
+      head.setPointerCapture(e.pointerId);
+      inspector.classList.add('is-dragging');
+    });
+    head.addEventListener('pointermove', (e) => {
+      if (!fdrag || fdrag.id !== e.pointerId) return;
+      inspectorManualPos = true;
+      const left = Math.max(8, Math.min(window.innerWidth - fdrag.w - 8, e.clientX - fdrag.dx));
+      const top = Math.max(60, Math.min(window.innerHeight - 64, e.clientY - fdrag.dy));
+      inspector.style.left = `${Math.round(left)}px`;
+      inspector.style.top = `${Math.round(top)}px`;
+      if (inspectorArrow) inspectorArrow.className = 'inspector-arrow';
+    });
+    const endFdrag = (e) => {
+      if (!fdrag || fdrag.id !== e.pointerId) return;
+      fdrag = null;
+      inspector.classList.remove('is-dragging');
+    };
+    head.addEventListener('pointerup', endFdrag);
+    head.addEventListener('pointercancel', endFdrag);
+  })();
+
+  window.addEventListener('resize', () => {
+    if (inspector.classList.contains('open') && !inspectorManualPos) {
+      positionFloatingInspector(selectedId);
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && inspector.classList.contains('open')) {
+      closeInspector();
+    }
+  });
+
   function selectNode(id, openSheet = false) {
+    if (lastInspectorNodeId !== id) {
+      inspectorManualPos = false;
+      lastInspectorNodeId = id;
+    }
     selectedId = id;
     renderMap();
     if (viewMode === 'list') renderOutline();
     renderInspector();
     if (openSheet) openInspector();
+    else if (isDesktopFloating() && inspector.classList.contains('open')) {
+      positionFloatingInspector(id);
+    }
   }
 
   function openInspector() {
     if (typeof closeGallery === 'function') closeGallery();
     inspector.classList.add('open');
     inspectorBackdrop.classList.add('open');
+    if (isDesktopFloating()) {
+      requestAnimationFrame(() => positionFloatingInspector(selectedId));
+    }
   }
 
   function closeInspector() {
     inspector.classList.remove('open');
     inspectorBackdrop.classList.remove('open');
+    inspectorManualPos = false;
   }
 
   function renderInspector() {
