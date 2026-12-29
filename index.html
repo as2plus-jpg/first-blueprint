@@ -1371,10 +1371,10 @@
       <div style="margin-top:6px;">
         <div class="field-label" style="margin-bottom:6px;">새 프로젝트 템플릿</div>
         <div class="cat-chips" id="templatePicker">
-          <button type="button" class="cat-chip active" data-tpl="game">게임 알파빌드 (5단계)</button>
-          <button type="button" class="cat-chip" data-tpl="game_full">게임 풀 파이프라인 (10단계)</button>
-          <button type="button" class="cat-chip" data-tpl="app">앱 MVP (5단계)</button>
-          <button type="button" class="cat-chip" data-tpl="app_full">앱 풀 파이프라인 (10단계)</button>
+          <button type="button" class="cat-chip active" data-tpl="game">게임 5단계(알파)</button>
+          <button type="button" class="cat-chip" data-tpl="game_full">게임 10단계(풀 파이프)</button>
+          <button type="button" class="cat-chip" data-tpl="app">앱 기획 5단계</button>
+          <button type="button" class="cat-chip" data-tpl="app_full">앱 기획 10단계(풀 파이프)</button>
         </div>
       </div>
       <div id="genrePickerWrap" style="margin-top:2px;">
@@ -1394,10 +1394,10 @@
         <button class="btn-pill primary" id="btnCreateProject" type="button">추가</button>
       </div>
       <div class="action-row" style="flex-wrap:wrap;">
-        <button class="btn-pill" id="btnResetTemplate" type="button">알파빌드 5단계</button>
-        <button class="btn-pill" id="btnResetGameFull" type="button">게임 10단계</button>
-        <button class="btn-pill" id="btnResetAppTemplate" type="button">앱 5단계</button>
-        <button class="btn-pill" id="btnResetAppFull" type="button">앱 10단계</button>
+        <button class="btn-pill" id="btnResetTemplate" type="button">게임 5단계(알파)</button>
+        <button class="btn-pill" id="btnResetGameFull" type="button">게임 10단계(풀 파이프)</button>
+        <button class="btn-pill" id="btnResetAppTemplate" type="button">앱 기획 5단계</button>
+        <button class="btn-pill" id="btnResetAppFull" type="button">앱 기획 10단계(풀 파이프)</button>
         <button class="btn-pill" id="btnImportJson" type="button">JSON</button>
         <input type="file" id="importFileInput" accept=".json,application/json" style="display:none">
       </div>
@@ -4057,10 +4057,10 @@
   document.getElementById('btnCreateProject').addEventListener('click', () => {
     const input = document.getElementById('newProjectName');
     const defaultName =
-      selectedTemplate === 'app_full' ? '새 앱 풀 파이프라인' :
-      selectedTemplate === 'app' ? '새 앱 MVP' :
-      selectedTemplate === 'game_full' ? '새 게임 풀 파이프라인' :
-      '새 알파빌드 기획';
+      selectedTemplate === 'app_full' ? '앱 기획 10단계(풀 파이프)' :
+      selectedTemplate === 'app' ? '앱 기획 5단계' :
+      selectedTemplate === 'game_full' ? '게임 10단계(풀 파이프)' :
+      '게임 5단계(알파)';
     const name = input.value.trim() || defaultName;
     const np = makeTemplateProject(name, selectedTemplate, selectedGenre);
     projects[np.id] = np;
@@ -4079,7 +4079,7 @@
   });
 
   document.getElementById('btnResetTemplate').addEventListener('click', () => {
-    const np = makeTemplateProject('알파빌드 기획 (5단계)', 'game', selectedGenre);
+    const np = makeTemplateProject('게임 5단계(알파)', 'game', selectedGenre);
     projects[np.id] = np;
     activeId = np.id;
     saveProject(np);
@@ -4091,11 +4091,11 @@
     if (viewMode === 'list') renderOutline();
     renderInspector();
     document.getElementById('modalProjects').classList.remove('open');
-    showToast('알파빌드 5단계 템플릿으로 열었어요');
+    showToast('게임 5단계(알파) 템플릿으로 열었어요');
   });
 
   document.getElementById('btnResetGameFull').addEventListener('click', () => {
-    const np = makeTemplateProject('게임 풀 파이프라인 (10단계)', 'game_full', selectedGenre);
+    const np = makeTemplateProject('게임 10단계(풀 파이프)', 'game_full', selectedGenre);
     projects[np.id] = np;
     activeId = np.id;
     saveProject(np);
@@ -4107,11 +4107,11 @@
     if (viewMode === 'list') renderOutline();
     renderInspector();
     document.getElementById('modalProjects').classList.remove('open');
-    showToast('게임 10단계 풀 파이프라인을 열었어요');
+    showToast('게임 10단계(풀 파이프) 템플릿을 열었어요');
   });
 
   document.getElementById('btnResetAppFull').addEventListener('click', () => {
-    const np = makeTemplateProject('앱 풀 파이프라인 (10단계)', 'app_full');
+    const np = makeTemplateProject('앱 기획 10단계(풀 파이프)', 'app_full');
     projects[np.id] = np;
     activeId = np.id;
     saveProject(np);
@@ -4123,11 +4123,11 @@
     if (viewMode === 'list') renderOutline();
     renderInspector();
     document.getElementById('modalProjects').classList.remove('open');
-    showToast('앱 10단계 풀 파이프라인을 열었어요');
+    showToast('앱 기획 10단계(풀 파이프) 템플릿을 열었어요');
   });
 
   document.getElementById('btnResetAppTemplate').addEventListener('click', () => {
-    const np = makeTemplateProject('앱 MVP (5단계)', 'app');
+    const np = makeTemplateProject('앱 기획 5단계', 'app');
     projects[np.id] = np;
     activeId = np.id;
     saveProject(np);
@@ -4139,7 +4139,7 @@
     if (viewMode === 'list') renderOutline();
     renderInspector();
     document.getElementById('modalProjects').classList.remove('open');
-    showToast('앱 5단계 템플릿으로 열었어요');
+    showToast('앱 기획 5단계 템플릿으로 열었어요');
   });
 
   document.getElementById('btnImportJson').addEventListener('click', () => {
