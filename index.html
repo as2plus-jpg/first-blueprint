@@ -608,6 +608,151 @@
     white-space: nowrap;
   }
 
+  /* Reference Gallery Side Panel */
+  .gallery-badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: var(--cat-media);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 17px;
+    text-align: center;
+    display: none;
+  }
+  .gallery-badge.show { display: inline-block; }
+  #btnGallery { position: relative; }
+  .gallery-drop {
+    border: 1.5px dashed var(--line-strong);
+    border-radius: 14px;
+    background: var(--surface-alt);
+    padding: 16px 12px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .gallery-drop.over, .gallery-drop:hover {
+    border-color: var(--cat-media);
+    background: rgba(244, 63, 94, 0.08);
+    color: var(--text);
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .gallery-card {
+    background: var(--surface-alt);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .gallery-thumb-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: var(--fill);
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .gallery-thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    -webkit-user-drag: none;
+  }
+  .gallery-video-ph {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px;
+    text-align: center;
+  }
+  .gallery-card-body {
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .gallery-title-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    outline: none;
+    padding: 2px 0;
+  }
+  .gallery-note-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    outline: none;
+    padding: 0;
+  }
+  .gallery-actions {
+    display: flex;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .gallery-btn {
+    flex: 1;
+    min-height: 30px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+  .gallery-btn.pinned {
+    background: var(--cat-media);
+    color: #fff;
+    border-color: var(--cat-media);
+  }
+  .gallery-btn.danger {
+    flex: 0 0 30px;
+    color: var(--danger);
+    padding: 0;
+  }
+  #lightboxImg {
+    max-width: 100%;
+    max-height: 70dvh;
+    border-radius: 12px;
+    display: block;
+    margin: 0 auto;
+    object-fit: contain;
+    background: var(--fill);
+  }
+  @media (min-width: 860px) {
+    #galleryPanel { display: none; }
+    #galleryPanel.open { display: flex; }
+  }
+
   /* Inspector (Bottom sheet on mobile, Side panel on wide screens) */
   .inspector-backdrop {
     position: fixed;
@@ -1111,6 +1256,11 @@
       </button>
     </div>
 
+    <button class="icon-btn" id="btnGallery" type="button" aria-label="레퍼런스 갤러리" title="레퍼런스 갤러리">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-image"></use></svg>
+      <span class="gallery-badge" id="galleryCountBadge">0</span>
+    </button>
+
     <button class="icon-btn" id="btnAiVerify" type="button" aria-label="AI 교차 검증" title="AI 검수 · 교차 검증">
       <svg class="glyph" aria-hidden="true"><use href="#glyph-check-circle"></use></svg>
     </button>
@@ -1166,7 +1316,45 @@
       </div>
       <div class="inspector-body" id="inspectorBody"></div>
     </aside>
+
+    <div class="inspector-backdrop" id="galleryBackdrop"></div>
+    <aside class="inspector" id="galleryPanel" aria-label="레퍼런스 갤러리">
+      <div class="sheet-grab"></div>
+      <div class="inspector-head">
+        <div class="inspector-head-title" id="galleryTitle">레퍼런스 갤러리</div>
+        <button class="icon-btn" id="btnCloseGallery" type="button" aria-label="닫기">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+        </button>
+      </div>
+      <div class="inspector-body" id="galleryBody">
+        <div class="gallery-drop" id="galleryDropZone">
+          사진을 여기에 끌어다 놓거나 클릭해서 추가
+          <input type="file" id="galleryFileInput" accept="image/*" multiple style="display:none">
+        </div>
+        <div class="add-row">
+          <input class="input" id="galleryVideoUrl" placeholder="유튜브 영상 URL 붙여넣기">
+          <button class="btn-pill primary" id="btnAddGalleryVideo" type="button">추가</button>
+        </div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </div>
+    </aside>
   </main>
+</div>
+
+<!-- Lightbox Modal -->
+<div class="modal-backdrop" id="modalLightbox">
+  <div class="modal" style="max-width:720px;">
+    <div class="modal-head">
+      <div class="modal-title" id="lightboxTitle">미리보기</div>
+      <button class="icon-btn" data-close="modalLightbox" type="button">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="align-items:center;">
+      <img id="lightboxImg" src="" alt="">
+      <div id="lightboxCaption" style="font-size:14px;color:var(--muted);text-align:center;"></div>
+    </div>
+  </div>
 </div>
 
 <!-- Projects Modal -->
@@ -2438,6 +2626,7 @@
   }
 
   function openInspector() {
+    if (typeof closeGallery === 'function') closeGallery();
     inspector.classList.add('open');
     inspectorBackdrop.classList.add('open');
   }
@@ -3428,37 +3617,25 @@
         canvas.width = w; canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
         const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-
-        // Give each photo its OWN visible branch node connected directly to the parent!
-        const siblings = proj.nodes.filter(n => n.parentId === fallbackNode.id);
         const photoTitle = (file.name || '참고 사진').replace(/\.[^.]+$/, '');
-        const photoNode = {
-          id: uid('n'),
-          parentId: fallbackNode.id,
-          cat: 'media',
-          x: fallbackNode.x + 360,
-          y: fallbackNode.y + (siblings.length * 240) - 40,
+
+        // Save into the project's Reference Gallery side panel so the mindmap stays clean!
+        // Users can optionally pin any photo onto the canvas with "맵에 핀".
+        proj.gallery = proj.gallery || [];
+        const gItem = {
+          id: uid('g'),
+          kind: 'image',
           title: photoTitle,
-          note: `${w}×${h} · 탭해서 메모 추가`,
-          checks: [],
-          media: [{
-            id: uid('m'), kind: 'image',
-            title: photoTitle,
-            note: `${w}×${h} 참고 이미지`,
-            dataUrl,
-          }],
-          mediaPreview: {
-            kind: 'image',
-            dataUrl,
-          },
+          note: `${w}×${h}`,
+          dataUrl,
+          pinnedNodeId: null,
         };
-        proj.nodes.push(photoNode);
+        proj.gallery.unshift(gItem);
         saveProject(proj);
-        selectedId = photoNode.id;
-        renderMap();
-        if (viewMode === 'list') renderOutline();
-        renderInspector();
-        showToast(`"${photoTitle}" 사진 가지를 따로 연결했어요`);
+        updateGalleryBadge();
+        renderGallery();
+        openGallery();
+        showToast(`"${photoTitle}" → 갤러리에 추가했어요`);
       };
       img.src = reader.result;
     };
@@ -3705,10 +3882,221 @@
     if (viewMode === 'map') renderMap();
   });
 
+  // --- Reference Gallery Side Panel ---
+  const galleryPanel = document.getElementById('galleryPanel');
+  const galleryBackdrop = document.getElementById('galleryBackdrop');
+  const galleryCountBadge = document.getElementById('galleryCountBadge');
+  const galleryGrid = document.getElementById('galleryGrid');
+  const galleryDropZone = document.getElementById('galleryDropZone');
+  const galleryFileInput = document.getElementById('galleryFileInput');
+  const galleryVideoUrl = document.getElementById('galleryVideoUrl');
+
+  function updateGalleryBadge() {
+    const proj = currentProj();
+    const count = (proj && Array.isArray(proj.gallery)) ? proj.gallery.length : 0;
+    galleryCountBadge.textContent = String(count);
+    galleryCountBadge.classList.toggle('show', count > 0);
+  }
+
+  function openGallery() {
+    closeInspector();
+    renderGallery();
+    galleryPanel.classList.add('open');
+    galleryBackdrop.classList.add('open');
+  }
+
+  function closeGallery() {
+    galleryPanel.classList.remove('open');
+    galleryBackdrop.classList.remove('open');
+  }
+
+  function pinGalleryItemToMap(item) {
+    const proj = currentProj();
+    if (!proj || !item) return;
+
+    // Toggle unpin if already pinned to an existing node
+    if (item.pinnedNodeId) {
+      const existing = proj.nodes.find(n => n.id === item.pinnedNodeId);
+      if (existing) {
+        proj.nodes = proj.nodes.filter(n => n.id !== item.pinnedNodeId);
+        item.pinnedNodeId = null;
+        saveProject(proj);
+        renderMap();
+        if (viewMode === 'list') renderOutline();
+        renderGallery();
+        showToast('맵에서 핀을 뺐어요 (갤러리엔 남아 있어요)');
+        return;
+      }
+      item.pinnedNodeId = null;
+    }
+
+    const mediaStageNode =
+      proj.nodes.find(n => n.cat === 'media' && typeof n.step === 'number') ||
+      proj.nodes.find(n => n.cat === 'media') ||
+      proj.nodes[0];
+    const siblings = proj.nodes.filter(n => n.parentId === mediaStageNode.id);
+    const pinNode = {
+      id: uid('n'),
+      parentId: mediaStageNode.id,
+      cat: 'media',
+      x: mediaStageNode.x + 360,
+      y: mediaStageNode.y + (siblings.length * 240) - 40,
+      title: item.title || (item.kind === 'video' ? '참고 영상' : '참고 사진'),
+      note: item.note || '',
+      checks: [],
+      media: item.kind === 'image'
+        ? [{ id: uid('m'), kind: 'image', title: item.title, note: item.note || '', dataUrl: item.dataUrl }]
+        : [{ id: uid('m'), kind: 'link', url: item.url, title: item.title, note: item.note || '' }],
+      mediaPreview: item.kind === 'image'
+        ? { kind: 'image', dataUrl: item.dataUrl }
+        : { kind: 'video', url: item.url, thumbUrl: item.thumbUrl || '' },
+    };
+    proj.nodes.push(pinNode);
+    item.pinnedNodeId = pinNode.id;
+    saveProject(proj);
+    renderMap();
+    if (viewMode === 'list') renderOutline();
+    renderGallery();
+    showToast(`"${pinNode.title}" → 맵에 핀으로 띄웠어요`);
+  }
+
+  function renderGallery() {
+    const proj = currentProj();
+    const list = (proj && Array.isArray(proj.gallery)) ? proj.gallery : [];
+    document.getElementById('galleryTitle').textContent = `레퍼런스 갤러리 (${list.length})`;
+    updateGalleryBadge();
+
+    if (list.length === 0) {
+      galleryGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;padding:18px 8px;">아직 모아 둔 사진·영상이 없어요.<br>위 영역에 파일을 끌어다 놓거나 링크를 추가해 보세요.</div>`;
+      return;
+    }
+
+    galleryGrid.innerHTML = '';
+    for (const item of list) {
+      const card = document.createElement('div');
+      card.className = 'gallery-card';
+      const isPinned = !!(item.pinnedNodeId && proj.nodes.some(n => n.id === item.pinnedNodeId));
+      const thumbHtml = item.kind === 'image'
+        ? `<img src="${item.dataUrl}" alt="${escHtml(item.title || '')}" draggable="false">`
+        : (item.thumbUrl
+          ? `<img src="${escHtml(item.thumbUrl)}" alt="${escHtml(item.title || '')}" draggable="false" onerror="this.style.display='none'">`
+          : `<div class="gallery-video-ph"><span class="play-dot">▶</span><span>YouTube 영상</span></div>`);
+
+      card.innerHTML = `
+        <div class="gallery-thumb-wrap">${thumbHtml}</div>
+        <div class="gallery-card-body">
+          <input class="gallery-title-input" value="${escHtml(item.title || '')}" placeholder="제목">
+          <input class="gallery-note-input" value="${escHtml(item.note || '')}" placeholder="메모 추가...">
+          <div class="gallery-actions">
+            <button type="button" class="gallery-btn ${isPinned ? 'pinned' : ''}" data-pin>${isPinned ? '핀 해제' : '맵에 핀'}</button>
+            <button type="button" class="gallery-btn danger" data-del title="삭제">×</button>
+          </div>
+        </div>
+      `;
+
+      card.querySelector('.gallery-thumb-wrap').addEventListener('click', () => {
+        if (item.kind === 'image') {
+          document.getElementById('lightboxTitle').textContent = item.title || '참고 사진';
+          document.getElementById('lightboxImg').src = item.dataUrl;
+          document.getElementById('lightboxCaption').textContent = item.note || '';
+          document.getElementById('modalLightbox').classList.add('open');
+        } else if (item.url) {
+          window.open(item.url, '_blank', 'noopener');
+        }
+      });
+
+      const titleInp = card.querySelector('.gallery-title-input');
+      titleInp.addEventListener('input', () => {
+        item.title = titleInp.value;
+        if (item.pinnedNodeId) {
+          const pn = proj.nodes.find(n => n.id === item.pinnedNodeId);
+          if (pn) { pn.title = titleInp.value; renderMap(); }
+        }
+        saveProject(proj);
+      });
+
+      const noteInp = card.querySelector('.gallery-note-input');
+      noteInp.addEventListener('input', () => {
+        item.note = noteInp.value;
+        if (item.pinnedNodeId) {
+          const pn = proj.nodes.find(n => n.id === item.pinnedNodeId);
+          if (pn) { pn.note = noteInp.value; renderMap(); }
+        }
+        saveProject(proj);
+      });
+
+      card.querySelector('[data-pin]').addEventListener('click', () => pinGalleryItemToMap(item));
+      card.querySelector('[data-del]').addEventListener('click', () => {
+        if (item.pinnedNodeId) {
+          proj.nodes = proj.nodes.filter(n => n.id !== item.pinnedNodeId);
+        }
+        proj.gallery = (proj.gallery || []).filter(g => g.id !== item.id);
+        saveProject(proj);
+        renderMap();
+        if (viewMode === 'list') renderOutline();
+        renderGallery();
+        showToast('갤러리에서 삭제했어요');
+      });
+
+      galleryGrid.appendChild(card);
+    }
+  }
+
+  document.getElementById('btnGallery').addEventListener('click', () => {
+    if (galleryPanel.classList.contains('open')) closeGallery();
+    else openGallery();
+  });
+  document.getElementById('btnCloseGallery').addEventListener('click', closeGallery);
+  galleryBackdrop.addEventListener('click', closeGallery);
+
+  galleryDropZone.addEventListener('click', () => galleryFileInput.click());
+  galleryFileInput.addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach(f => attachImageFileToNode(f, null));
+    galleryFileInput.value = '';
+  });
+  galleryDropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    galleryDropZone.classList.add('over');
+  });
+  galleryDropZone.addEventListener('dragleave', () => galleryDropZone.classList.remove('over'));
+  galleryDropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    galleryDropZone.classList.remove('over');
+    const files = Array.from(e.dataTransfer.files || []);
+    files.forEach(f => attachImageFileToNode(f, null));
+  });
+
+  document.getElementById('btnAddGalleryVideo').addEventListener('click', () => {
+    const proj = currentProj();
+    if (!proj) return;
+    let url = galleryVideoUrl.value.trim();
+    if (!url) { showToast('유튜브 링크를 입력해 주세요.'); return; }
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    const ytId = extractYoutubeId(url);
+    proj.gallery = proj.gallery || [];
+    proj.gallery.unshift({
+      id: uid('g'),
+      kind: 'video',
+      title: ytId ? '참고 영상 (YouTube)' : '참고 링크',
+      note: url,
+      url,
+      thumbUrl: ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : '',
+      pinnedNodeId: null,
+    });
+    galleryVideoUrl.value = '';
+    saveProject(proj);
+    renderGallery();
+    showToast('갤러리에 영상 링크를 추가했어요');
+  });
+
   // Init
   loadAll();
   selectedId = currentProj()?.nodes[0]?.id || null;
   updateProgress();
+  updateGalleryBadge();
   setView(viewMode);
   renderInspector();
   requestAnimationFrame(() => fitToScreen());
