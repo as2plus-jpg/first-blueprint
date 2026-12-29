@@ -1371,8 +1371,10 @@
       <div style="margin-top:6px;">
         <div class="field-label" style="margin-bottom:6px;">새 프로젝트 템플릿</div>
         <div class="cat-chips" id="templatePicker">
-          <button type="button" class="cat-chip active" data-tpl="game">게임 기획</button>
-          <button type="button" class="cat-chip" data-tpl="app">앱 기획</button>
+          <button type="button" class="cat-chip active" data-tpl="game">게임 알파빌드 (5단계)</button>
+          <button type="button" class="cat-chip" data-tpl="game_full">게임 풀 파이프라인 (10단계)</button>
+          <button type="button" class="cat-chip" data-tpl="app">앱 MVP (5단계)</button>
+          <button type="button" class="cat-chip" data-tpl="app_full">앱 풀 파이프라인 (10단계)</button>
         </div>
       </div>
       <div id="genrePickerWrap" style="margin-top:2px;">
@@ -1391,9 +1393,11 @@
         <input class="input" id="newProjectName" placeholder="새 프로젝트 이름 (예: 가계부 앱)">
         <button class="btn-pill primary" id="btnCreateProject" type="button">추가</button>
       </div>
-      <div class="action-row">
-        <button class="btn-pill" id="btnResetTemplate" type="button">게임 템플릿 열기</button>
-        <button class="btn-pill" id="btnResetAppTemplate" type="button">앱 템플릿 열기</button>
+      <div class="action-row" style="flex-wrap:wrap;">
+        <button class="btn-pill" id="btnResetTemplate" type="button">알파빌드 5단계</button>
+        <button class="btn-pill" id="btnResetGameFull" type="button">게임 10단계</button>
+        <button class="btn-pill" id="btnResetAppTemplate" type="button">앱 5단계</button>
+        <button class="btn-pill" id="btnResetAppFull" type="button">앱 10단계</button>
         <button class="btn-pill" id="btnImportJson" type="button">JSON</button>
         <input type="file" id="importFileInput" accept=".json,application/json" style="display:none">
       </div>
@@ -1806,7 +1810,254 @@
     };
   }
 
+  function makeFullGamePipelineProject(name = '게임 풀 파이프라인 (10단계)', genre = 'none') {
+    const rootId = uid('root');
+    const stages = [
+      {
+        step: 1, cat: 'gdd', title: '컨셉',
+        note: '장르, 핵심 재미 한 줄, 타깃 유저 정의',
+        checks: ['장르와 하위 장르 확정', '핵심 재미(훅) 한 줄 요약', '타깃 플레이어·플랫폼 선정', '경쟁작/차별점 3줄 정리'],
+        subs: [
+          { title: '장르 · 타깃', note: '누가, 어떤 기기에서, 얼마나 오래 즐길 게임인가', checks: ['플레이 타임(세션/전체) 목표'] },
+          { title: '핵심 재미 한 줄', note: '30초 안에 친구에게 설명되는 엘리베이터 피치', checks: ['레퍼런스 2~3개를 우측 갤러리에 추가'] },
+        ],
+      },
+      {
+        step: 2, cat: 'gdd', title: '코어 루프',
+        note: '플레이어가 반복하는 행동 사이클',
+        checks: ['단기 루프(10초~1분) 정의', '중기 루프(5~20분) 보상 연결', '장기 메타 루프(성장/해금) 연결'],
+        subs: [
+          { title: '행동 → 보상 → 재도전', note: '입력, 피드백, 결과, 다음 선택의 순환', checks: ['지루한 대기 구간이 없는지 점검'] },
+        ],
+      },
+      {
+        step: 3, cat: 'scope', title: '시스템 설계',
+        note: '규칙, 자원, 성장, 실패 조건',
+        checks: ['핵심 규칙과 예외 케이스 명문화', '자원(재화·체력·재료) 수급/소비 구조', '성장·강화·해금 트리 설계', '승리/패배(실패) 조건 및 페널티 확정'],
+        subs: [
+          { title: '자원 · 경제 구조', note: '획득처(Faucet)와 소비처(Sink) 균형', checks: ['인플레이션/병목 구간 체크'] },
+          { title: '규칙 · 실패 조건', note: '재시작이 빠르고 납득 가능한 실패 구조', checks: ['외부 데이터(JSON/CSV)로 분리 가능하게 설계'] },
+        ],
+      },
+      {
+        step: 4, cat: 'scope', title: '콘텐츠 설계',
+        note: '스테이지, 캐릭터, 아이템, 스토리',
+        checks: ['스테이지/맵 구성과 기믹 목록', '캐릭터·적·NPC 역할 및 개수 확정', '아이템·스킬·장비 목록 초안', '스토리/세계관 톤과 분량 결정'],
+        subs: [
+          { title: '스테이지 · 캐릭터 · 아이템', note: '반복 플레이를 지탱하는 조합 폭', checks: ['첫 10분용 핵심 콘텐츠 우선 제작'] },
+        ],
+      },
+      {
+        step: 5, cat: 'check', title: '밸런스',
+        note: '수치, 난이도, 보상 곡선',
+        checks: ['초반 튜토리얼 난이도 하향 조정', '중반 성장 체감 구간(보상 곡선) 설계', '후반 엔드콘텐츠/리스크-리턴 검증', '주요 수치 테이블화(엑셀/JSON)'],
+        subs: [
+          { title: '난이도 · 보상 곡선', note: '너무 쉬워도 지루하고, 막히면 이탈', checks: ['시뮬레이션/실플레이 수치 대조'] },
+        ],
+      },
+      {
+        step: 6, cat: 'check', title: '프로토타입',
+        note: '핵심 재미만 빠르게 구현해 검증',
+        checks: ['아트 없이 도형(그레이박스)으로 코어 루프 구현', '10분 플레이해 봐도 다시 켜고 싶은지 판정', '재미 없으면 스펙 추가 전 코어 룰 수정'],
+        subs: [
+          { title: '그레이박스 검증', note: '가장 싸고 빠른 시점에 재미 여부 확인', checks: ['MVP 최소 기능 외 전부 보류'] },
+        ],
+      },
+      {
+        step: 7, cat: 'ui', title: '아트·사운드 방향',
+        note: '그림체, UI, 연출',
+        checks: ['화풍·컬러 팔레트·폰트 가이드 확정', '핵심 HUD/메뉴 와이어프레임 설계', '타격감·이펙트·화면 흔들림(주스) 리스트', 'BGM 분위기 및 핵심 효과음(SFX) 목록'],
+        subs: [
+          { title: '그림체 · UI · 연출', note: '가독성과 분위기 통일이 최우선', checks: ['작은 화면에서도 핵심 오브젝트 식별 가능'] },
+        ],
+      },
+      {
+        step: 8, cat: 'scope', title: '제작 계획',
+        note: '일정, 인력, 범위 조절',
+        checks: ['마일스톤(알파/베타/출시) 일정 수립', '역할 분담(기획/아트/개발/사운드)', '일정 초과 시 잘라낼 스코프 컷 목록', '정기 빌드 및 Git 브랜치 전략 확정'],
+        subs: [
+          { title: '일정 · 범위 조절', note: '끝내는 게임이 가장 좋은 게임', checks: ['매주 실행 가능한 빌드 1회 확보'] },
+        ],
+      },
+      {
+        step: 9, cat: 'check', title: '테스트·수정',
+        note: '플레이테스트 후 재미 없는 부분 제거',
+        checks: ['설명 없이 초보 3명 이상 플레이테스트', '첫 3분 이탈·막힘 지점 기록', '재미 없는 시스템 과감히 삭제/단순화', '크리티컬 버그·프레임 드랍 수정'],
+        subs: [
+          { title: '이탈 제거 · 버그 수정', note: '덧붙이기보다 덜어내는 단계', checks: ['피드백 우선순위(치명/개선/보류) 분류'] },
+        ],
+      },
+      {
+        step: 10, cat: 'check', title: '출시·운영',
+        note: '업데이트, 이벤트, 수익 모델',
+        checks: ['수익 모델(유료/DLC/인앱/광고) 확정', '스토어 페이지·트레일러·스크린샷 준비', '출시 후 1개월 패치·이벤트 로드맵', '지표 수집 및 유저 피드백 채널 개설'],
+        subs: [
+          { title: '수익 모델 · 업데이트', note: '출시는 끝이 아니라 운영의 시작', checks: ['크래시 리포트/핫픽스 대응 절차 확보'] },
+        ],
+      },
+    ];
+
+    const nodes = [
+      {
+        id: rootId, parentId: null, cat: 'root', x: 960, y: 120,
+        title: name, note: '정석 10단계 풀 파이프라인 · 우측 갤러리로 레퍼런스 관리',
+        checks: [], media: [],
+      },
+    ];
+
+    let curY = 290;
+    let checkStageNode = null;
+    for (const st of stages) {
+      const stId = uid('n');
+      const stNode = {
+        id: stId, parentId: rootId, cat: st.cat, step: st.step,
+        x: 960, y: curY,
+        title: st.title, note: st.note,
+        checks: st.checks.map(t => ({ id: uid('c'), text: t, done: false })),
+        media: [],
+      };
+      nodes.push(stNode);
+      if (st.step === 5) checkStageNode = stNode;
+      (st.subs || []).forEach((s, si) => {
+        nodes.push({
+          id: uid('n'), parentId: stId, cat: st.cat,
+          x: 1340, y: curY + si * 150,
+          title: s.title, note: s.note,
+          checks: (s.checks || []).map(t => ({ id: uid('c'), text: t, done: false })),
+          media: [],
+        });
+      });
+      curY += Math.max(220, (st.subs?.length || 1) * 165 + 70);
+    }
+
+    if (genre && genre !== 'none' && GENRE_PACKS[genre] && checkStageNode) {
+      const gn = makeGenreNode(checkStageNode, genre);
+      if (gn) {
+        gn.y = checkStageNode.y + 160;
+        nodes.push(gn);
+      }
+    }
+
+    return {
+      id: uid('p'),
+      name,
+      template: 'game',
+      genre: genre || 'none',
+      updatedAt: Date.now(),
+      gallery: [],
+      nodes,
+    };
+  }
+
+  function makeFullAppPipelineProject(name = '앱 풀 파이프라인 (10단계)') {
+    const rootId = uid('root');
+    const stages = [
+      {
+        step: 1, cat: 'gdd', title: '문제 정의 · 타깃',
+        note: '유저 페인포인트, 타깃 페르소나, 경쟁 앱 조사',
+        checks: ['해결할 핵심 문제 한 줄 정의', '타깃 페르소나·사용 상황 정리', '경쟁/대체 앱 3개 장단점 비교'],
+        subs: [{ title: '문제 · 페르소나', note: '왜 기존 방법으로는 불편한가', checks: ['실제 타깃 인터뷰/리뷰 근거 확보'] }],
+      },
+      {
+        step: 2, cat: 'gdd', title: '핵심 가치 · KPI',
+        note: '차별점, 성공 지표, 수익 모델',
+        checks: ['우리 앱만의 한 줄 차별점', '핵심 성공 지표(활성률/리텐션/전환) 설정', '수익 모델(무료/구독/일회성/광고) 초안'],
+        subs: [{ title: 'KPI · 수익 모델', note: '출시 후 성공 여부를 재는 숫자', checks: ['North Star 지표 1개 선정'] }],
+      },
+      {
+        step: 3, cat: 'scope', title: '기능 명세 (PRD)',
+        note: '필수 기능, 권한, 예외 케이스 명문화',
+        checks: ['핵심 기능 목록(Must/Should/Later) 분류', '로그인/권한/개인정보 처리 정책', '에러·오프라인·빈 상태 시나리오 정의'],
+        subs: [{ title: 'Must / Later 구분', note: 'MVP에서 과감히 뺄 기능 선별', checks: ['각 기능의 완료 기준(AC) 작성'] }],
+      },
+      {
+        step: 4, cat: 'ui', title: '정보 구조 · 유저 플로우',
+        note: 'IA 메뉴 구조, 핵심 화면 이동 경로',
+        checks: ['전체 탭/메뉴 트리(IA) 작성', '첫 진입 → 핵심 행동까지 최단 동선 확인', '온보딩 3단계 이내로 압축'],
+        subs: [{ title: '온보딩 · 핵심 동선', note: '가입 전에도 가치를 맛볼 수 있는지', checks: ['불필요한 입력 칸 제거'] }],
+      },
+      {
+        step: 5, cat: 'ui', title: '와이어프레임 · UX',
+        note: '저해상도 화면 시안과 상태별 UX',
+        checks: ['핵심 화면 3~5장 와이어프레임 완성', '빈 상태(Empty)·로딩·에러 화면 설계', '터치 영역(44px+)·접근성 체크'],
+        subs: [{ title: '빈 상태 · 에러 UX', note: '데이터 없을 때 당황하지 않는 안내', checks: ['다음 행동 유도 버튼 배치'] }],
+      },
+      {
+        step: 6, cat: 'ui', title: 'UI · 디자인 시스템',
+        note: '컬러, 폰트, 컴포넌트, 다크모드',
+        checks: ['컬러 토큰·타이포 스케일 확정', '버튼/카드/입력창 공통 컴포넌트 정리', '라이트·다크모드 대비(4.5:1+) 검증'],
+        subs: [{ title: '컴포넌트 · 아이콘', note: '일관된 조작감과 브랜드 톤', checks: ['앱 아이콘·스플래시 시안 확정'] }],
+      },
+      {
+        step: 7, cat: 'scope', title: '기술 설계 · API',
+        note: '아키텍처, DB 스키마, 인증, 외부 연동',
+        checks: ['프론트·백엔드 스택과 호스팅 확정', 'DB 테이블·API 명세서 작성', '인증/보안/비밀키 관리 방식 확정'],
+        subs: [{ title: 'DB · 보안 · 백업', note: '확장성과 장애 복구 기본선', checks: ['외부 API 비용·한도 사전 확인'] }],
+      },
+      {
+        step: 8, cat: 'check', title: 'MVP 개발 · QA',
+        note: '핵심 기능 구현과 기능/회귀 테스트',
+        checks: ['핵심 플로우 End-to-End 구현', 'iOS/Android/웹 기기별 화면 깨짐 QA', '크리티컬 버그·결제/저장 유실 테스트'],
+        subs: [{ title: '테스트 · 크래시 방지', note: '저장/결제/인증 구간 집중 검증', checks: ['실기기에서 직접 처음부터 끝까지 사용'] }],
+      },
+      {
+        step: 9, cat: 'check', title: '베타 테스트 · 수정',
+        note: '실사용자 피드백 반영과 이탈 구간 개선',
+        checks: ['지인/초기 유저 5~20명 베타 배포', '이탈 많은 화면과 질문 많은 문구 수정', '버그 우선순위 정리 및 재빌드'],
+        subs: [{ title: '피드백 · 퍼널 개선', note: '제작자 시선이 아닌 실제 유저 기준', checks: ['온보딩 완료율 확인'] }],
+      },
+      {
+        step: 10, cat: 'check', title: '출시 · 운영',
+        note: '스토어 심사, 분석 이벤트, 업데이트/CS',
+        checks: ['앱스토어/플레이스토어 심사 자료·스크린샷', '개인정보처리방침·약관 게시', '분석 이벤트·오류 모니터링 연동', '업데이트 로드맵 및 CS 채널 개설'],
+        subs: [{ title: '심사 · 모니터링 · CS', note: '출시 후 빠른 대응 체계', checks: ['v1.1 개선 백로그 정리'] }],
+      },
+    ];
+
+    const nodes = [
+      {
+        id: rootId, parentId: null, cat: 'root', x: 960, y: 120,
+        title: name, note: '앱 정석 10단계 풀 파이프라인 · 우측 갤러리로 레퍼런스 관리',
+        checks: [], media: [],
+      },
+    ];
+
+    let curY = 290;
+    for (const st of stages) {
+      const stId = uid('n');
+      nodes.push({
+        id: stId, parentId: rootId, cat: st.cat, step: st.step,
+        x: 960, y: curY,
+        title: st.title, note: st.note,
+        checks: st.checks.map(t => ({ id: uid('c'), text: t, done: false })),
+        media: [],
+      });
+      (st.subs || []).forEach((s, si) => {
+        nodes.push({
+          id: uid('n'), parentId: stId, cat: st.cat,
+          x: 1340, y: curY + si * 150,
+          title: s.title, note: s.note,
+          checks: (s.checks || []).map(t => ({ id: uid('c'), text: t, done: false })),
+          media: [],
+        });
+      });
+      curY += Math.max(220, (st.subs?.length || 1) * 165 + 70);
+    }
+
+    return {
+      id: uid('p'),
+      name,
+      template: 'app',
+      genre: 'none',
+      updatedAt: Date.now(),
+      gallery: [],
+      nodes,
+    };
+  }
+
   function makeTemplateProject(name = '새 게임 프로젝트', template = 'game', genre = 'none') {
+    if (template === 'game_full') return makeFullGamePipelineProject(name, genre);
+    if (template === 'app_full') return makeFullAppPipelineProject(name);
     if (template === 'app') return makeAppTemplateProject(name);
     const isOthelloSample = name.includes('오델로');
     const rootId = uid('root');
@@ -3783,9 +4034,9 @@
         b.classList.toggle('active', b === btn);
       });
       document.getElementById('genrePickerWrap').style.display =
-        selectedTemplate === 'game' ? 'block' : 'none';
+        (selectedTemplate === 'game' || selectedTemplate === 'game_full') ? 'block' : 'none';
       document.getElementById('newProjectName').placeholder =
-        selectedTemplate === 'app'
+        (selectedTemplate === 'app' || selectedTemplate === 'app_full')
           ? '새 앱 프로젝트 이름 (예: 가계부 앱)'
           : '새 게임 프로젝트 이름 (예: 오델로 RPG)';
     });
@@ -3802,7 +4053,11 @@
 
   document.getElementById('btnCreateProject').addEventListener('click', () => {
     const input = document.getElementById('newProjectName');
-    const defaultName = selectedTemplate === 'app' ? '새 앱 프로젝트' : '새 게임 프로젝트';
+    const defaultName =
+      selectedTemplate === 'app_full' ? '새 앱 풀 파이프라인' :
+      selectedTemplate === 'app' ? '새 앱 MVP' :
+      selectedTemplate === 'game_full' ? '새 게임 풀 파이프라인' :
+      '새 알파빌드 기획';
     const name = input.value.trim() || defaultName;
     const np = makeTemplateProject(name, selectedTemplate, selectedGenre);
     projects[np.id] = np;
@@ -3821,7 +4076,7 @@
   });
 
   document.getElementById('btnResetTemplate').addEventListener('click', () => {
-    const np = makeTemplateProject('게임 기획 템플릿', 'game', selectedGenre);
+    const np = makeTemplateProject('알파빌드 기획 (5단계)', 'game', selectedGenre);
     projects[np.id] = np;
     activeId = np.id;
     saveProject(np);
@@ -3833,7 +4088,39 @@
     renderInspector();
     fitToScreen();
     document.getElementById('modalProjects').classList.remove('open');
-    showToast('게임 기획 템플릿으로 열었어요');
+    showToast('알파빌드 5단계 템플릿으로 열었어요');
+  });
+
+  document.getElementById('btnResetGameFull').addEventListener('click', () => {
+    const np = makeTemplateProject('게임 풀 파이프라인 (10단계)', 'game_full', selectedGenre);
+    projects[np.id] = np;
+    activeId = np.id;
+    saveProject(np);
+    selectedId = np.nodes[0].id;
+    renderProjectList();
+    updateProgress();
+    renderMap();
+    if (viewMode === 'list') renderOutline();
+    renderInspector();
+    fitToScreen();
+    document.getElementById('modalProjects').classList.remove('open');
+    showToast('게임 10단계 풀 파이프라인을 열었어요');
+  });
+
+  document.getElementById('btnResetAppFull').addEventListener('click', () => {
+    const np = makeTemplateProject('앱 풀 파이프라인 (10단계)', 'app_full');
+    projects[np.id] = np;
+    activeId = np.id;
+    saveProject(np);
+    selectedId = np.nodes[0].id;
+    renderProjectList();
+    updateProgress();
+    renderMap();
+    if (viewMode === 'list') renderOutline();
+    renderInspector();
+    fitToScreen();
+    document.getElementById('modalProjects').classList.remove('open');
+    showToast('앱 10단계 풀 파이프라인을 열었어요');
   });
 
   document.getElementById('btnResetAppTemplate').addEventListener('click', () => {
