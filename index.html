@@ -407,13 +407,40 @@
     color: var(--ok);
   }
   .node.is-media {
-    min-width: 210px;
-    max-width: 250px;
+    min-width: 180px;
     padding: 10px 10px 12px;
+  }
+  .node-resize {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    cursor: nwse-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--faint);
+    opacity: 0.7;
+    touch-action: none;
+  }
+  .node-resize::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    border-bottom-right-radius: 2px;
+  }
+  .node.is-root .node-resize { color: rgba(255,255,255,0.65); }
+  @media (prefers-color-scheme: dark) {
+    .node.is-root .node-resize { color: rgba(17,18,20,0.55); }
   }
   .node-hero-img {
     width: 100%;
-    max-height: 170px;
+    height: auto;
+    max-height: 480px;
     object-fit: cover;
     border-radius: 11px;
     display: block;
@@ -1874,6 +1901,10 @@
       el.dataset.id = n.id;
       el.style.left = `${n.x}px`;
       el.style.top = `${n.y}px`;
+      if (typeof n.w === 'number' && n.w >= 160) {
+        el.style.width = `${n.w}px`;
+        el.style.maxWidth = 'none';
+      }
 
       const catColor = (CATEGORIES[n.cat] || CATEGORIES.gdd).color;
       const checks = n.checks || [];
@@ -1935,8 +1966,11 @@
         ${n.note ? `<div class="node-note">${escHtml(n.note)}</div>` : ''}
         ${thumbHtml}
         ${metaHtml ? `<div class="node-meta">${metaHtml}</div>` : ''}
+        <div class="node-resize" title="크기 조절" aria-label="크기 조절"></div>
       `;
 
+      const resizeHandle = el.querySelector('.node-resize');
+      bindNodeResize(resizeHandle, el, n);
       bindNodeDrag(el, n);
       world.appendChild(el);
       nodeEls[n.id] = el;
@@ -2048,10 +2082,49 @@
     };
   }
 
+  function bindNodeResize(handle, el, node) {
+    if (!handle) return;
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      e.stopPropagation();
+      handle.setPointerCapture(e.pointerId);
+      const startW = el.offsetWidth;
+      dragState = {
+        type: 'resize',
+        node,
+        el,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startW,
+      };
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragState || dragState.type !== 'resize' || dragState.pointerId !== e.pointerId) return;
+      e.stopPropagation();
+      const dw = (e.clientX - dragState.startX) / zoom;
+      const newW = Math.round(Math.max(170, Math.min(640, dragState.startW + dw)));
+      node.w = newW;
+      el.style.width = `${newW}px`;
+      el.style.maxWidth = 'none';
+      const nodeEls = {};
+      world.querySelectorAll('.node').forEach(nd => nodeEls[nd.dataset.id] = nd);
+      drawEdges(currentProj(), nodeEls);
+    });
+    const endResize = (e) => {
+      if (!dragState || dragState.type !== 'resize' || dragState.pointerId !== e.pointerId) return;
+      e.stopPropagation();
+      dragState = null;
+      saveProject(currentProj());
+      if (selectedId === node.id) renderInspector();
+    };
+    handle.addEventListener('pointerup', endResize);
+    handle.addEventListener('pointercancel', endResize);
+  }
+
   function bindNodeDrag(el, node) {
-    // Skip dragging when user taps an anchor link directly inside a media node
+    // Skip dragging when user taps an anchor link or resize handle directly inside a node
     el.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('a')) return;
+      if (e.target.closest('a') || e.target.closest('.node-resize')) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (activePointers.size >= 2) {
@@ -2494,6 +2567,17 @@
         <textarea class="textarea" id="fNote" placeholder="핵심 의도나 결정 사항을 짧게 적어 보세요.">${escHtml(node.note || '')}</textarea>
       </div>
 
+      <div>
+        <div class="field-label">
+          <span>노드 너비</span>
+          <span id="fWidthVal">${node.w ? node.w + 'px' : '자동'}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="range" id="fWidth" min="170" max="640" step="10" value="${node.w || 260}" style="flex:1;accent-color:var(--key);height:28px;">
+          <button type="button" class="btn-pill" id="btnWidthAuto" style="min-height:36px;padding:0 10px;font-size:13px;">자동</button>
+        </div>
+      </div>
+
       ${catChipsHtml}
 
       ${genreQuickHtml}
@@ -2600,6 +2684,29 @@
       saveProject(proj);
       renderMap();
       if (viewMode === 'list') renderOutline();
+    });
+
+    const fWidth = document.getElementById('fWidth');
+    const fWidthVal = document.getElementById('fWidthVal');
+    fWidth.addEventListener('input', () => {
+      const val = Number(fWidth.value);
+      node.w = val;
+      fWidthVal.textContent = `${val}px`;
+      const el = world.querySelector(`.node[data-id="${node.id}"]`);
+      if (el) {
+        el.style.width = `${val}px`;
+        el.style.maxWidth = 'none';
+        const nodeEls = {};
+        world.querySelectorAll('.node').forEach(nd => nodeEls[nd.dataset.id] = nd);
+        drawEdges(proj, nodeEls);
+      }
+      saveProject(proj);
+    });
+    document.getElementById('btnWidthAuto').addEventListener('click', () => {
+      delete node.w;
+      fWidthVal.textContent = '자동';
+      saveProject(proj);
+      renderMap();
     });
 
     inspectorBody.querySelectorAll('[data-cat]').forEach(btn => {
