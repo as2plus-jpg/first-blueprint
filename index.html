@@ -406,6 +406,64 @@
   .badge.done {
     color: var(--ok);
   }
+  .node.is-media {
+    min-width: 210px;
+    max-width: 250px;
+    padding: 10px 10px 12px;
+  }
+  .node-hero-img {
+    width: 100%;
+    max-height: 170px;
+    object-fit: cover;
+    border-radius: 11px;
+    display: block;
+    background: var(--fill);
+    margin-bottom: 8px;
+  }
+  .node-video-card {
+    width: 100%;
+    border-radius: 11px;
+    background: var(--fill);
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    text-decoration: none;
+    color: var(--text);
+  }
+  .node-video-thumb {
+    width: 100%;
+    height: 118px;
+    object-fit: cover;
+    border-radius: 11px;
+    display: block;
+    background: var(--fill);
+    margin-bottom: 8px;
+  }
+  .play-dot {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--cat-media);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .node-media-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--cat-gdd);
+    text-decoration: none;
+    margin-top: 6px;
+  }
   .node-thumb-row {
     display: flex;
     gap: 4px;
@@ -1807,7 +1865,12 @@
     for (const n of proj.nodes) {
       const el = document.createElement('div');
       const isStage = typeof n.step === 'number';
-      el.className = 'node' + (n.cat === 'root' ? ' is-root' : '') + (isStage ? ' is-stage' : '') + (n.id === selectedId ? ' selected' : '');
+      const isMedia = !!n.mediaPreview;
+      el.className = 'node'
+        + (n.cat === 'root' ? ' is-root' : '')
+        + (isStage ? ' is-stage' : '')
+        + (isMedia ? ' is-media' : '')
+        + (n.id === selectedId ? ' selected' : '');
       el.dataset.id = n.id;
       el.style.left = `${n.x}px`;
       el.style.top = `${n.y}px`;
@@ -1825,17 +1888,36 @@
         const cls = done === checks.length ? 'badge done' : 'badge';
         metaHtml += `<span class="${cls}">✓ ${done}/${checks.length}</span>`;
       }
-      if (linksCount > 0) {
+      if (linksCount > 0 && !isMedia) {
         metaHtml += `<span class="badge">링크 ${linksCount}</span>`;
       }
-      if (images.length > 0) {
+      if (images.length > 0 && !isMedia) {
         metaHtml += `<span class="badge">이미지 ${media.filter(m => m.kind === 'image').length}</span>`;
       }
       if (docsCount > 0) {
         metaHtml += `<span class="badge">문서 ${docsCount}</span>`;
       }
 
-      const thumbHtml = images.length
+      let mediaHeroHtml = '';
+      if (isMedia && n.mediaPreview.kind === 'image' && n.mediaPreview.dataUrl) {
+        mediaHeroHtml = `<img class="node-hero-img" src="${n.mediaPreview.dataUrl}" alt="${escHtml(n.title)}">`;
+      } else if (isMedia && n.mediaPreview.kind === 'video') {
+        const ytThumb = n.mediaPreview.thumbUrl || '';
+        const safeUrl = /^https?:\/\//i.test(n.mediaPreview.url || '') ? n.mediaPreview.url : '';
+        if (ytThumb) {
+          mediaHeroHtml = `<img class="node-video-thumb" src="${escHtml(ytThumb)}" alt="${escHtml(n.title)}" onerror="this.style.display='none'">`;
+        }
+        mediaHeroHtml += safeUrl
+          ? `<a class="node-video-card" href="${escHtml(safeUrl)}" target="_blank" rel="noopener"><span class="play-dot">▶</span><span style="font-size:13px;font-weight:700;color:var(--cat-gdd);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">영상 열기</span></a>`
+          : `<div class="node-video-card"><span class="play-dot">▶</span><span style="font-size:13px;font-weight:700;">참고 영상</span></div>`;
+      } else if (isMedia && n.mediaPreview.kind === 'link') {
+        const safeUrl = /^https?:\/\//i.test(n.mediaPreview.url || '') ? n.mediaPreview.url : '';
+        if (safeUrl) {
+          mediaHeroHtml = `<a class="node-media-link" href="${escHtml(safeUrl)}" target="_blank" rel="noopener">↗ 링크 열기</a>`;
+        }
+      }
+
+      const thumbHtml = (!isMedia && images.length)
         ? `<div class="node-thumb-row">${images.map(im => `<img class="node-thumb" src="${im.dataUrl}" alt="">`).join('')}</div>`
         : '';
 
@@ -1845,6 +1927,7 @@
 
       el.innerHTML = `
         ${stepHtml}
+        ${isMedia ? mediaHeroHtml : ''}
         <div class="node-head">
           ${(n.cat === 'root' || isStage) ? '' : `<span class="cat-dot" style="background:${catColor}"></span>`}
           <div class="node-title">${escHtml(n.title)}</div>
@@ -1966,7 +2049,9 @@
   }
 
   function bindNodeDrag(el, node) {
+    // Skip dragging when user taps an anchor link directly inside a media node
     el.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('a')) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (activePointers.size >= 2) {
@@ -2166,20 +2251,20 @@
 
       const subs = children(stageNode.id);
       if (subs.length > 0) {
-        const subGap = 130;
-        const totalSubH = (subs.length - 1) * subGap;
+        const avgH = subs.some(s => s.mediaPreview) ? 235 : 140;
+        const totalSubH = (subs.length - 1) * avgH;
         const startSubY = Math.max(120, curY + 20 - totalSubH / 2);
         subs.forEach((s, si) => {
           s.x = 1320;
-          s.y = Math.round(startSubY + si * subGap);
+          s.y = Math.round(startSubY + si * avgH);
           // Any deeper level goes further right
           const deep = children(s.id);
           deep.forEach((d, di) => {
             d.x = 1640;
-            d.y = Math.round(s.y + di * 120);
+            d.y = Math.round(s.y + di * (d.mediaPreview ? 235 : 120));
           });
         });
-        curY += Math.max(240, totalSubH + 140);
+        curY += Math.max(240, totalSubH + 170);
       } else {
         curY += 240;
       }
@@ -2580,13 +2665,40 @@
       const note = document.getElementById('fLinkNote').value.trim();
       if (!url) { showToast('링크 주소를 입력해 주세요.'); return; }
       if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-      node.media = node.media || [];
-      node.media.push({ id: uid('m'), kind: 'link', url, title: title || url, note });
-      saveProject(proj);
-      renderMap();
-      if (viewMode === 'list') renderOutline();
-      renderInspector();
-      showToast('참고 링크를 추가했어요');
+
+      const ytId = extractYoutubeId(url);
+      if (ytId) {
+        // Spawn a dedicated video branch node so it stands out immediately on the canvas
+        const siblings = proj.nodes.filter(n => n.parentId === node.id);
+        const vn = {
+          id: uid('n'),
+          parentId: node.id,
+          cat: 'media',
+          x: node.x + 360,
+          y: node.y + (siblings.length * 220) - 40,
+          title: title || '참고 영상',
+          note: note || url,
+          checks: [],
+          media: [{ id: uid('m'), kind: 'link', url, title: title || '참고 영상', note }],
+          mediaPreview: {
+            kind: 'video',
+            url,
+            thumbUrl: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`,
+          },
+        };
+        proj.nodes.push(vn);
+        saveProject(proj);
+        selectNode(vn.id, false);
+        showToast('영상 가지를 따로 연결했어요');
+      } else {
+        node.media = node.media || [];
+        node.media.push({ id: uid('m'), kind: 'link', url, title: title || url, note });
+        saveProject(proj);
+        renderMap();
+        if (viewMode === 'list') renderOutline();
+        renderInspector();
+        showToast('참고 링크를 추가했어요');
+      }
     });
 
     // Media image upload (compressed thumbnail for safe localStorage size)
@@ -3067,6 +3179,21 @@
     showToast(ok ? '복사했어요. 다른 AI에 붙여 넣으세요' : '전체 선택했어요. 길게 눌러 복사하세요');
   });
 
+  function extractYoutubeId(url) {
+    try {
+      const u = new URL(url);
+      if (u.hostname.includes('youtu.be')) {
+        return u.pathname.replace('/', '').slice(0, 11) || null;
+      }
+      if (u.hostname.includes('youtube.com')) {
+        if (u.searchParams.get('v')) return u.searchParams.get('v').slice(0, 11);
+        const m = u.pathname.match(/\/(shorts|embed|live)\/([A-Za-z0-9_-]{11})/);
+        if (m) return m[2];
+      }
+    } catch (_) {}
+    return null;
+  }
+
   function formatBytes(bytes) {
     if (bytes < 1024) return `${bytes}B`;
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)}KB`;
@@ -3176,20 +3303,38 @@
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.76);
-        fallbackNode.media = fallbackNode.media || [];
-        fallbackNode.media.push({
-          id: uid('m'), kind: 'image',
-          title: (file.name || '참고 이미지').replace(/\.[^.]+$/, ''),
-          note: `${w}×${h} 참고 이미지`,
-          dataUrl,
-        });
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+
+        // Give each photo its OWN visible branch node connected directly to the parent!
+        const siblings = proj.nodes.filter(n => n.parentId === fallbackNode.id);
+        const photoTitle = (file.name || '참고 사진').replace(/\.[^.]+$/, '');
+        const photoNode = {
+          id: uid('n'),
+          parentId: fallbackNode.id,
+          cat: 'media',
+          x: fallbackNode.x + 360,
+          y: fallbackNode.y + (siblings.length * 240) - 40,
+          title: photoTitle,
+          note: `${w}×${h} · 탭해서 메모 추가`,
+          checks: [],
+          media: [{
+            id: uid('m'), kind: 'image',
+            title: photoTitle,
+            note: `${w}×${h} 참고 이미지`,
+            dataUrl,
+          }],
+          mediaPreview: {
+            kind: 'image',
+            dataUrl,
+          },
+        };
+        proj.nodes.push(photoNode);
         saveProject(proj);
-        selectedId = fallbackNode.id;
+        selectedId = photoNode.id;
         renderMap();
         if (viewMode === 'list') renderOutline();
         renderInspector();
-        showToast(`"${fallbackNode.title}"에 사진을 붙였어요`);
+        showToast(`"${photoTitle}" 사진 가지를 따로 연결했어요`);
       };
       img.src = reader.result;
     };
