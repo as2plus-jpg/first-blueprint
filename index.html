@@ -446,6 +446,9 @@
     display: block;
     background: var(--fill);
     margin-bottom: 8px;
+    -webkit-user-drag: none;
+    user-select: none;
+    pointer-events: none;
   }
   .node-video-card {
     width: 100%;
@@ -467,6 +470,9 @@
     display: block;
     background: var(--fill);
     margin-bottom: 8px;
+    -webkit-user-drag: none;
+    user-select: none;
+    pointer-events: none;
   }
   .play-dot {
     width: 34px;
@@ -502,6 +508,9 @@
     object-fit: cover;
     border-radius: 6px;
     background: var(--fill);
+    -webkit-user-drag: none;
+    user-select: none;
+    pointer-events: none;
   }
 
   /* Floating canvas controls */
@@ -1931,12 +1940,12 @@
 
       let mediaHeroHtml = '';
       if (isMedia && n.mediaPreview.kind === 'image' && n.mediaPreview.dataUrl) {
-        mediaHeroHtml = `<img class="node-hero-img" src="${n.mediaPreview.dataUrl}" alt="${escHtml(n.title)}">`;
+        mediaHeroHtml = `<img class="node-hero-img" draggable="false" src="${n.mediaPreview.dataUrl}" alt="${escHtml(n.title)}">`;
       } else if (isMedia && n.mediaPreview.kind === 'video') {
         const ytThumb = n.mediaPreview.thumbUrl || '';
         const safeUrl = /^https?:\/\//i.test(n.mediaPreview.url || '') ? n.mediaPreview.url : '';
         if (ytThumb) {
-          mediaHeroHtml = `<img class="node-video-thumb" src="${escHtml(ytThumb)}" alt="${escHtml(n.title)}" onerror="this.style.display='none'">`;
+          mediaHeroHtml = `<img class="node-video-thumb" draggable="false" src="${escHtml(ytThumb)}" alt="${escHtml(n.title)}" onerror="this.style.display='none'">`;
         }
         mediaHeroHtml += safeUrl
           ? `<a class="node-video-card" href="${escHtml(safeUrl)}" target="_blank" rel="noopener"><span class="play-dot">▶</span><span style="font-size:13px;font-weight:700;color:var(--cat-gdd);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">영상 열기</span></a>`
@@ -2122,6 +2131,8 @@
   }
 
   function bindNodeDrag(el, node) {
+    // Prevent native browser image/element drag from hijacking node movement in Chrome
+    el.addEventListener('dragstart', (e) => e.preventDefault());
     // Skip dragging when user taps an anchor link or resize handle directly inside a node
     el.addEventListener('pointerdown', (e) => {
       if (e.target.closest('a') || e.target.closest('.node-resize')) return;
@@ -3326,10 +3337,16 @@
   function attachImageFileToNode(file, targetNode) {
     const proj = currentProj();
     if (!proj || !file) return;
+    const mediaStageNode =
+      proj.nodes.find(n => n.cat === 'media' && typeof n.step === 'number') ||
+      proj.nodes.find(n => n.cat === 'media');
+    const selNode = findNode(selectedId);
+    // Attach to explicit non-root drop target, or non-root selected node;
+    // otherwise default to the "외부 미디어 참고" stage node instead of the root project node!
     const fallbackNode =
-      targetNode ||
-      findNode(selectedId) ||
-      proj.nodes.find(n => n.cat === 'media') ||
+      (targetNode && targetNode.parentId ? targetNode : null) ||
+      (selNode && selNode.parentId && !targetNode ? selNode : null) ||
+      mediaStageNode ||
       proj.nodes[0];
     if (!fallbackNode) return;
 
