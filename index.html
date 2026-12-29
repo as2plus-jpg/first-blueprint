@@ -537,10 +537,16 @@
     font-size: 13px;
     font-weight: 600;
   }
-  .fab-add {
+  .fab-group {
     position: absolute;
     right: 14px;
     bottom: calc(14px + env(safe-area-inset-bottom));
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 15;
+  }
+  .fab-add {
     min-height: 48px;
     padding: 0 16px;
     border-radius: var(--r-pill);
@@ -552,8 +558,144 @@
     gap: 6px;
     font-size: 14px;
     font-weight: 700;
-    z-index: 15;
   }
+  .fab-sticky {
+    min-height: 48px;
+    padding: 0 15px;
+    border-radius: var(--r-pill);
+    background: #FFF3B0;
+    color: #3A3000;
+    border: 1px solid rgba(58, 48, 0, 0.14);
+    box-shadow: var(--shadow);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  @media (prefers-color-scheme: dark) {
+    .fab-sticky {
+      background: #4A411A;
+      color: #FFF3B0;
+      border-color: rgba(255, 243, 176, 0.22);
+    }
+  }
+
+  /* Free-floating Sticky Notes (포스트잇 — detached from branches) */
+  .sticky-note {
+    position: absolute;
+    min-width: 160px;
+    min-height: 120px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14), 0 2px 5px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    color: #22201A;
+    z-index: 6;
+    touch-action: none;
+    overflow: hidden;
+  }
+  .sticky-note.is-dragging {
+    z-index: 12;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22);
+  }
+  .sticky-note[data-color="yellow"] { background: #FFF3B0; --stk-bar: rgba(0,0,0,0.06); }
+  .sticky-note[data-color="pink"]   { background: #FFD6E0; --stk-bar: rgba(0,0,0,0.06); }
+  .sticky-note[data-color="mint"]   { background: #CFF5E7; --stk-bar: rgba(0,0,0,0.06); }
+  .sticky-note[data-color="blue"]   { background: #D6ECFF; --stk-bar: rgba(0,0,0,0.06); }
+  @media (prefers-color-scheme: dark) {
+    .sticky-note {
+      color: #F4F2EA;
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .sticky-note[data-color="yellow"] { background: #4A411A; --stk-bar: rgba(255,255,255,0.07); }
+    .sticky-note[data-color="pink"]   { background: #4C2330; --stk-bar: rgba(255,255,255,0.07); }
+    .sticky-note[data-color="mint"]   { background: #1E4037; --stk-bar: rgba(255,255,255,0.07); }
+    .sticky-note[data-color="blue"]   { background: #1D354D; --stk-bar: rgba(255,255,255,0.07); }
+  }
+  .sticky-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 8px;
+    background: var(--stk-bar);
+    cursor: grab;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .sticky-head:active { cursor: grabbing; }
+  .sticky-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: auto;
+  }
+  .sticky-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(0,0,0,0.22);
+    padding: 0;
+  }
+  .sticky-dot.active { transform: scale(1.2); border-color: currentColor; }
+  .sticky-dot[data-c="yellow"] { background: #FFE670; }
+  .sticky-dot[data-c="pink"]   { background: #FFADC2; }
+  .sticky-dot[data-c="mint"]   { background: #8BE0C0; }
+  .sticky-dot[data-c="blue"]   { background: #96CCFF; }
+  .sticky-act {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    line-height: 1;
+    color: inherit;
+    opacity: 0.72;
+  }
+  .sticky-act:hover { opacity: 1; background: rgba(0,0,0,0.08); }
+  .sticky-text {
+    flex: 1;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 10px 12px 14px;
+    resize: none;
+    outline: none;
+    min-height: 80px;
+  }
+  .sticky-text::placeholder { color: inherit; opacity: 0.45; }
+  .sticky-note.is-done .sticky-text {
+    text-decoration: line-through;
+    opacity: 0.55;
+  }
+  .sticky-resize {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 16px;
+    height: 16px;
+    cursor: nwse-resize;
+    opacity: 0.4;
+  }
+  .sticky-resize::after {
+    content: "";
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+  }
+  .sticky-note:hover .sticky-resize { opacity: 0.85; }
 
   /* Outline List View */
   .outline {
@@ -1267,7 +1409,7 @@
       transform: rotate(-135deg);
     }
     .inspector-head { padding-top: 14px; }
-    .fab-add { right: 18px; }
+    .fab-group { right: 18px; }
     .toast { bottom: 28px; }
   }
   @media (prefers-color-scheme: dark) and (min-width: 860px) {
@@ -1351,10 +1493,15 @@
         </button>
       </div>
 
-      <button class="fab-add" id="btnAddChild" type="button">
-        <svg class="glyph" style="width:18px;height:18px" aria-hidden="true"><use href="#glyph-plus"></use></svg>
-        <span>가지 추가</span>
-      </button>
+      <div class="fab-group">
+        <button class="fab-sticky" id="btnAddSticky" type="button" title="가지 없이 자유롭게 붙이는 포스트잇">
+          <span>📝 포스트잇</span>
+        </button>
+        <button class="fab-add" id="btnAddChild" type="button">
+          <svg class="glyph" style="width:18px;height:18px" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+          <span>가지 추가</span>
+        </button>
+      </div>
     </section>
 
     <section class="outline" id="outline" aria-label="기획 아웃라인 목록"></section>
@@ -2483,8 +2630,167 @@
     }
 
     drawEdges(proj, nodeEls);
+    renderStickies(proj);
     applyTransform();
   }
+
+  // Free-floating Sticky Notes (포스트잇)
+  function renderStickies(proj) {
+    Array.from(world.querySelectorAll('.sticky-note')).forEach(el => el.remove());
+    if (!proj) return;
+    const stickies = proj.stickies || [];
+    for (const s of stickies) {
+      const el = document.createElement('div');
+      el.className = 'sticky-note' + (s.done ? ' is-done' : '');
+      el.dataset.stickyId = s.id;
+      el.dataset.color = s.color || 'yellow';
+      el.style.left = `${Math.round(s.x)}px`;
+      el.style.top = `${Math.round(s.y)}px`;
+      el.style.width = `${s.w || 220}px`;
+      el.style.height = `${s.h || 170}px`;
+
+      const colors = ['yellow', 'pink', 'mint', 'blue'];
+      const dotsHtml = colors.map(c =>
+        `<button type="button" class="sticky-dot ${((s.color || 'yellow') === c) ? 'active' : ''}" data-c="${c}" aria-label="색상 ${c}"></button>`
+      ).join('');
+
+      el.innerHTML = `
+        <div class="sticky-head">
+          <div class="sticky-dots">${dotsHtml}</div>
+          <button type="button" class="sticky-act" data-stk-done title="완료 표시">${s.done ? '↩' : '✓'}</button>
+          <button type="button" class="sticky-act" data-stk-del title="삭제">×</button>
+        </div>
+        <textarea class="sticky-text" placeholder="할 일이나 아이디어 자유 메모…">${escHtml(s.text || '')}</textarea>
+        <div class="sticky-resize" title="크기 조절"></div>
+      `;
+
+      // Stop canvas pan/drag when interacting inside textarea
+      const ta = el.querySelector('.sticky-text');
+      ta.addEventListener('pointerdown', (e) => e.stopPropagation());
+      ta.addEventListener('wheel', (e) => {
+        if (ta.scrollHeight > ta.clientHeight) e.stopPropagation();
+      }, { passive: true });
+      ta.addEventListener('input', () => {
+        s.text = ta.value;
+        saveProject(proj);
+      });
+
+      // Color dots
+      el.querySelectorAll('.sticky-dot').forEach(dot => {
+        dot.addEventListener('pointerdown', (e) => e.stopPropagation());
+        dot.addEventListener('click', (e) => {
+          e.stopPropagation();
+          s.color = dot.dataset.c;
+          el.dataset.color = s.color;
+          el.querySelectorAll('.sticky-dot').forEach(d => d.classList.toggle('active', d === dot));
+          saveProject(proj);
+        });
+      });
+
+      // Done toggle
+      const btnDone = el.querySelector('[data-stk-done]');
+      btnDone.addEventListener('pointerdown', (e) => e.stopPropagation());
+      btnDone.addEventListener('click', (e) => {
+        e.stopPropagation();
+        s.done = !s.done;
+        el.classList.toggle('is-done', s.done);
+        btnDone.textContent = s.done ? '↩' : '✓';
+        saveProject(proj);
+      });
+
+      // Delete
+      const btnDel = el.querySelector('[data-stk-del]');
+      btnDel.addEventListener('pointerdown', (e) => e.stopPropagation());
+      btnDel.addEventListener('click', (e) => {
+        e.stopPropagation();
+        proj.stickies = (proj.stickies || []).filter(x => x.id !== s.id);
+        saveProject(proj);
+        el.remove();
+        showToast('포스트잇을 지웠어요');
+      });
+
+      // Drag by header
+      const head = el.querySelector('.sticky-head');
+      let sdrag = null;
+      head.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        e.stopPropagation();
+        sdrag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: s.x, oy: s.y };
+        head.setPointerCapture(e.pointerId);
+        el.classList.add('is-dragging');
+      });
+      head.addEventListener('pointermove', (e) => {
+        if (!sdrag || sdrag.id !== e.pointerId) return;
+        s.x = sdrag.ox + (e.clientX - sdrag.sx) / zoom;
+        s.y = sdrag.oy + (e.clientY - sdrag.sy) / zoom;
+        el.style.left = `${Math.round(s.x)}px`;
+        el.style.top = `${Math.round(s.y)}px`;
+      });
+      const endSdrag = (e) => {
+        if (!sdrag || sdrag.id !== e.pointerId) return;
+        sdrag = null;
+        el.classList.remove('is-dragging');
+        saveProject(proj);
+      };
+      head.addEventListener('pointerup', endSdrag);
+      head.addEventListener('pointercancel', endSdrag);
+
+      // Resize handle
+      const rh = el.querySelector('.sticky-resize');
+      let rdrag = null;
+      rh.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        rdrag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ow: s.w || 220, oh: s.h || 170 };
+        rh.setPointerCapture(e.pointerId);
+      });
+      rh.addEventListener('pointermove', (e) => {
+        if (!rdrag || rdrag.id !== e.pointerId) return;
+        s.w = Math.max(160, Math.min(460, Math.round(rdrag.ow + (e.clientX - rdrag.sx) / zoom)));
+        s.h = Math.max(120, Math.min(420, Math.round(rdrag.oh + (e.clientY - rdrag.sy) / zoom)));
+        el.style.width = `${s.w}px`;
+        el.style.height = `${s.h}px`;
+      });
+      const endRdrag = (e) => {
+        if (!rdrag || rdrag.id !== e.pointerId) return;
+        rdrag = null;
+        saveProject(proj);
+      };
+      rh.addEventListener('pointerup', endRdrag);
+      rh.addEventListener('pointercancel', endRdrag);
+
+      world.appendChild(el);
+    }
+  }
+
+  function addStickyNote() {
+    const proj = currentProj();
+    if (!proj) return;
+    if (viewMode !== 'map') switchView('map');
+    const sr = stage.getBoundingClientRect();
+    const cx = (sr.width / 2 - panX) / zoom - 110;
+    const cy = (sr.height / 2 - panY) / zoom - 85;
+    const count = (proj.stickies || []).length;
+    const offset = (count % 5) * 18;
+    const s = {
+      id: uid('stk'),
+      x: Math.round(cx + offset),
+      y: Math.round(cy + offset),
+      w: 220,
+      h: 170,
+      color: ['yellow', 'pink', 'mint', 'blue'][count % 4],
+      text: '',
+      done: false,
+    };
+    proj.stickies = proj.stickies || [];
+    proj.stickies.push(s);
+    saveProject(proj);
+    renderStickies(proj);
+    const ta = world.querySelector(`.sticky-note[data-sticky-id="${s.id}"] .sticky-text`);
+    if (ta) ta.focus();
+    showToast('포스트잇을 붙였어요');
+  }
+
+  document.getElementById('btnAddSticky').addEventListener('click', addStickyNote);
 
   function drawEdges(proj, nodeEls) {
     const mapById = Object.fromEntries(proj.nodes.map(n => [n.id, n]));
@@ -3740,6 +4046,13 @@
       }
     };
     walk(root.id, 1);
+    const stickies = (proj.stickies || []).filter(s => (s.text || '').trim());
+    if (stickies.length) {
+      lines.push(`\n## 자유 메모 · 포스트잇`);
+      for (const s of stickies) {
+        lines.push(`- [${s.done ? 'x' : ' '}] ${(s.text || '').trim().replace(/\n+/g, ' / ')}`);
+      }
+    }
     return lines.join('\n').trim();
   }
 
